@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ROLL &amp; SHOOT — Full Match</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <style>
   :root{--ink:#15110d;--paper:#f0e9d6;--pink:#ff2e63;--blue:#2b50e2;--yellow:#ffc42e;--green:#3e9b4f;--net:#f4f1e6;}
   *{box-sizing:border-box;}html,body{margin:0;padding:0;}
@@ -34,6 +35,13 @@
     color:var(--paper);padding:16px 30px;cursor:pointer;font-size:26px;box-shadow:6px 6px 0 var(--ink);transition:transform .06s;}
   .bigroll:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--yellow);}
   .bigroll:disabled{opacity:.5;cursor:default;}
+  .bigroll.pulse{animation:rollPulse 1.4s ease-in-out infinite;}
+  .bigroll.pulse:hover{animation:none;} /* let the hover lift take over cleanly */
+  @keyframes rollPulse{
+    0%,100%{transform:scale(1);box-shadow:6px 6px 0 var(--ink),0 0 0 rgba(255,196,46,0);}
+    50%{transform:scale(1.05);box-shadow:6px 6px 0 var(--ink),0 0 24px 6px rgba(255,196,46,.65);}
+  }
+  @media (prefers-reduced-motion:reduce){.bigroll.pulse{animation:none;}}
   .reveal{margin:14px auto 0;max-width:660px;}
   .squadhead{display:flex;align-items:center;gap:14px;justify-content:center;margin-bottom:14px;}
   .flag{width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);flex:0 0 auto;}
@@ -63,6 +71,10 @@
     border:4px solid var(--ink);background:var(--pink);color:var(--paper);padding:16px;cursor:pointer;font-size:24px;box-shadow:6px 6px 0 var(--ink);transition:transform .06s;}
   .startbtn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--yellow);}
   .stage{position:relative;}
+  /* Fit the whole match view (name strip + pitch + meter) in the viewport: the pitch+meter stack is
+     ~0.69× as tall as it is wide, so cap the width by the height budget left after the strip/header. */
+  #shooterStrip,#stage{width:100%;max-width:min(100%,calc((100vh - 240px)*1.45));margin-left:auto;margin-right:auto;}
+  @supports (height:100dvh){#shooterStrip,#stage{max-width:min(100%,calc((100dvh - 240px)*1.45));}}
   #game{display:block;width:100%;height:auto;border:4px solid var(--ink);border-bottom:none;background:var(--green);cursor:pointer;touch-action:manipulation;}
   #meter{display:block;width:100%;height:auto;border:4px solid var(--ink);background:var(--ink);cursor:pointer;touch-action:manipulation;box-shadow:8px 8px 0 var(--blue);}
   .strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-bottom:none;padding:11px 14px;}
@@ -204,13 +216,13 @@
   #homeScreen{padding:8px 0 20px;}
   .home-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;margin-bottom:34px;}
   @media(max-width:760px){.home-hero{grid-template-columns:1fr;}}
-  .home-score{font-family:Impact,"Haettenschweiler",sans-serif;font-size:clamp(56px,11vw,90px);line-height:1;letter-spacing:1px;
+  .home-score{font-family:Impact,"Haettenschweiler",sans-serif;font-size:clamp(88px,16vw,150px);line-height:1;letter-spacing:1px;
     text-transform:uppercase;text-align:center;transform:skewX(-5deg);margin-bottom:10px;}
   .home-score span{display:inline-block;}
-  .home-score .s7{color:var(--yellow);text-shadow:5px 5px 0 var(--pink),10px 10px 0 var(--blue);margin-right:8px;}
-  .home-score .s0{color:var(--paper);text-shadow:5px 5px 0 var(--pink),10px 10px 0 var(--blue);}
-  .home-tag{display:block;text-align:center;font-family:Impact,sans-serif;letter-spacing:4px;font-size:13px;color:var(--white);
-    text-transform:uppercase;margin-top:14px}
+  .home-score .s7{color:var(--yellow);text-shadow:7px 7px 0 var(--pink),14px 14px 0 var(--blue);margin-right:10px;}
+  .home-score .s0{color:var(--paper);text-shadow:7px 7px 0 var(--pink),14px 14px 0 var(--blue);}
+  .home-tag{display:block;text-align:center;font-family:Impact,sans-serif;letter-spacing:5px;font-size:20px;color:var(--white);
+    text-transform:uppercase;margin-top:20px}
   .home-copy h1{font-family:Impact,sans-serif;text-transform:uppercase;font-size:clamp(34px,6vw,56px);line-height:.92;margin:0 0 16px;
     letter-spacing:1px;transform:skewX(-4deg);}
   .home-copy h1 .hl{color:var(--yellow);}
@@ -235,6 +247,29 @@
     padding-top:18px;border-top:3px dashed var(--paper);opacity:.9;}
   .home-stats b{color:var(--yellow);font-size:20px;}
   .home-stats .dot{color:var(--pink);margin:0 8px;}
+  /* ambient penalty-shootout scoreboard on the landing page */
+  .home-board{max-width:560px;margin:30px auto 26px;border:4px solid var(--ink);background:#100d0a;
+    box-shadow:8px 8px 0 var(--blue);padding:14px 18px 10px;}
+  .hb-head{display:flex;align-items:center;gap:9px;font-family:Impact,sans-serif;letter-spacing:2px;
+    font-size:12px;color:var(--paper);opacity:.6;text-transform:uppercase;margin-bottom:10px;}
+  .hb-live{width:8px;height:8px;border-radius:50%;background:var(--pink);animation:hbPulse 1.2s infinite;}
+  @keyframes hbPulse{50%{opacity:.2;}}
+  @media (prefers-reduced-motion:reduce){.hb-live{animation:none;}}
+  .hb-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-family:Impact,sans-serif;color:var(--paper);opacity:.55;transition:opacity .2s;}
+  .hb-row.turn{opacity:1;}
+  .hb-ind{color:var(--yellow);font-size:11px;visibility:hidden;}
+  .hb-row.turn .hb-ind{visibility:visible;}
+  .hb-row .flag{width:26px;height:26px;flex:none;border:2px solid #000;display:inline-block;}
+  .hb-team{font-size:19px;letter-spacing:1px;min-width:92px;white-space:nowrap;}
+  .hb-year{opacity:.5;font-size:13px;margin-left:5px;}
+  .hb-dots{display:flex;gap:8px;margin-left:auto;}
+  .hb-dot{width:12px;height:12px;border-radius:50%;border:2px solid rgba(244,241,230,.3);box-sizing:border-box;}
+  .hb-dot.g{background:var(--green);border-color:var(--green);}
+  .hb-dot.m{background:var(--pink);border-color:var(--pink);}
+  .hb-score{font-size:26px;width:36px;text-align:right;color:var(--yellow);}
+  .hb-flash{text-align:center;font-family:Impact,sans-serif;letter-spacing:2px;font-size:14px;
+    color:var(--yellow);min-height:19px;margin-top:7px;opacity:0;transition:opacity .15s;}
+  .hb-flash.on{opacity:1;}
 </style>
 </head>
 <body>
@@ -257,6 +292,13 @@
       <div class="home-step"><div class="num">01</div><div><div class="st-t">Roll</div><div class="st-d">Draw real World Cup squads, one roll at a time.</div></div></div>
       <div class="home-step"><div class="num">02</div><div><div class="st-t">Build</div><div class="st-d">Pick five takers and a keeper for your lineup.</div></div></div>
       <div class="home-step"><div class="num">03</div><div><div class="st-t">Shoot</div><div class="st-d">Play the shootout and lift the World Cup.</div></div></div>
+    </div>
+
+    <div class="home-board" id="homeBoard" aria-hidden="true">
+      <div class="hb-head"><span class="hb-live"></span>PENALTY SHOOTOUT</div>
+      <div class="hb-row" id="hbRowA"></div>
+      <div class="hb-row" id="hbRowB"></div>
+      <div class="hb-flash" id="hbFlash">&nbsp;</div>
     </div>
 
     <div class="home-stats" id="homeStats">
@@ -808,6 +850,8 @@
   const Zcam=25.75,Cp=5871.5;
   const depthY=Z=>HORIZON+Cp/(Zcam-Z);
   const latS=y=>(y-HORIZON)/(GOAL.bot-HORIZON);
+  const GOAL_T=0.24;                                              // goal box depth (0..1 toward the VP)
+  const GOAL_BACK_FLOOR=HORIZON+(GOAL.bot-HORIZON)*(1-GOAL_T);    // ground line at the back netting (~245)
   function drawStadium(){
     // stands — three crowd tiers climbing away, darker at the back
     ctx.fillStyle='#1b1524';ctx.fillRect(0,0,W,46);
@@ -854,7 +898,7 @@
     // ---- geometry ----
     // One-point perspective: the back of the goal is the front rectangle projected
     // toward a vanishing point on the horizon, so it sits narrower, higher and centered.
-    const T=0.24;                                       // depth (0..1 toward the shared VP)
+    const T=GOAL_T;                                     // depth (0..1 toward the shared VP)
     const px=x=>x+(VPX-x)*T,py=y=>y+(HORIZON-y)*T;      // project a front-plane point to the back plane
     const bl=px(l),br=px(r),bTop=py(top),bBot=py(bot);
     const barW=8,barCol='#eef0ea',barShade='#b9c2b4';
@@ -946,9 +990,13 @@
   function drawAIBall(){const e=aiBall.t;let x=lerp(aiBall.fromX,aiBall.toX,e);let y=lerp(aiBall.fromY,aiBall.toY,e);y-=Math.sin(e*Math.PI)*38;
     if(phase==='d_result'){
       if(result==='GOAL'){const t=Math.min(resultTimer,.9);
+        const tyc=Math.max(0,Math.min(1,aiShot.ty));
+        const d=woodHit==='bar-in'?0.18:woodHit==='post-in'?0.32:0.55+0.35*tyc;
         if(woodHit==='post-in')x+=(aiShot.tx<0?1:-1)*Math.min(90*t,60);
         else if(woodHit==='bar-in')x+=(aiShot.tx>=0?-1:1)*Math.min(20*t,14);
-        y=Math.min(GOAL.bot-12,y+520*t*t);}
+        x+=(VPX-x)*GOAL_T*d*Math.min(1,t*1.6);
+        const floor=lerp(GOAL.bot,GOAL_BACK_FLOOR,d)-10;
+        y=Math.min(floor,y+520*t*t);}
       else if(woodHit){const t=Math.min(resultTimer,.6),dir=woodHit==='post'?(aiShot.tx<0?-1:1):(aiShot.tx>=0?.4:-.4);
         x+=dir*150*t;y+=-90*t+700*t*t;}}
     const sc=14;ctx.strokeStyle='rgba(244,241,230,.35)';ctx.lineWidth=sc*0.7;
@@ -958,11 +1006,16 @@
     const end=goalPt(fx,Math.max(0.02,Math.min(1.05,ball.ty))),straight=goalPt(ball.tx,Math.max(0.02,Math.min(1.05,ball.ty)));
     let x=lerp(SPOT.x,lerp(straight.x,end.x,e),e);let y=lerp(SPOT.y,end.y,e);y-=Math.sin(e*Math.PI)*(26+ball.pace*28);
     if(phase==='result'){
-      if(result==='GOAL'){ // ball hits the net (or clips the frame), then gravity brings it down to rest on the ground
+      if(result==='GOAL'){ // ball buries into the net, then drops to the ground AT THAT DEPTH of the goal box:
+        // a clean strike carries to the back netting (higher = deeper), a post/bar deflection dies near the line.
         const t=Math.min(resultTimer,.9);
+        const fyc=Math.max(0,Math.min(1,ball.ty));
+        const d=woodHit==='bar-in'?0.18:woodHit==='post-in'?0.32:0.55+0.35*fyc;
         if(woodHit==='post-in')x+=(fx<0?1:-1)*Math.min(90*t,60);   // kink off the inside of the post, into the net
         else if(woodHit==='bar-in')x+=(fx>=0?-1:1)*Math.min(20*t,14);
-        y=Math.min(GOAL.bot-12,y+520*t*t);}
+        x+=(VPX-x)*GOAL_T*d*Math.min(1,t*1.6);                     // recede toward the VP as it goes deeper
+        const floor=lerp(GOAL.bot,GOAL_BACK_FLOOR,d)-10;           // ground line at that depth, in perspective
+        y=Math.min(floor,y+520*t*t);}
       else if(woodHit){const t=Math.min(resultTimer,.6),dir=woodHit==='post'?(fx<0?-1:1):(fx>=0?.4:-.4);
         x+=dir*150*t;y+=-90*t+700*t*t;}}                           // rebound: kick away, drop under gravity
     const sc=14;ctx.strokeStyle='rgba(244,241,230,.35)';ctx.lineWidth=sc*0.7;
@@ -1139,6 +1192,7 @@
     el('scorebox').style.display='none';
     if(s==='practice'){subMode='attack';pressure=pressureChosen;phase='idle';el('scoreLbl').textContent='Goals';el('scorebox').style.display='block';el('scored').textContent=pracGoals;}
     if(s==='shootout'){pressure=false;startAmbient()}
+    if(s==='practice'||s==='shootout')requestAnimationFrame(()=>SCR.stage.scrollIntoView({behavior:'smooth',block:'center'}));
     if(s==='build'){pressure=false;}
   }
   function updateScorebox(){el('scored').textContent=screen==='shootout'?(yourScore+' – '+oppScore):pracGoals;}
@@ -1149,22 +1203,24 @@
   function updateRollBtn(){
     if(rolling)return;const b=el('rollBtn');
     const hasRerolls=rerollsLeft>0;
+    // pulse only on a fresh "first roll" of a phase — never on reroll or a disabled "pick one" state
+    const setBtn=(disabled,text,pulse)=>{b.disabled=disabled;b.textContent=text;b.classList.toggle('pulse',!!pulse);};
     if(flagPhase){
-      if(!flagRolled){b.disabled=false;b.textContent='🎲 ROLL FLAGS';return;}
-      if(hasRerolls){b.disabled=false;b.textContent='🎲 REROLL ('+rerollsLeft+' LEFT)';}
-      else{b.disabled=true;b.textContent='👇 PICK A FLAG';}
+      if(!flagRolled){setBtn(false,'🎲 ROLL FLAGS',true);return;}
+      if(hasRerolls){setBtn(false,'🎲 REROLL ('+rerollsLeft+' LEFT)',false);}
+      else{setBtn(true,'👇 PICK A FLAG',false);}
       return;
     }
     if(lineup.length>=5){
-      if(!keeperOptions){b.disabled=false;b.textContent='🎲 ROLL KEEPERS';return;}
-      if(hasRerolls){b.disabled=false;b.textContent='🎲 REROLL ('+rerollsLeft+' LEFT)';}
-      else{b.disabled=true;b.textContent='👇 PICK A KEEPER';}
+      if(!keeperOptions){setBtn(false,'🎲 ROLL KEEPERS',true);return;}
+      if(hasRerolls){setBtn(false,'🎲 REROLL ('+rerollsLeft+' LEFT)',false);}
+      else{setBtn(true,'👇 PICK A KEEPER',false);}
       return;
     }
     if(rolled){
-      if(hasRerolls){b.disabled=false;b.textContent='🎲 REROLL ('+rerollsLeft+' LEFT)';}
-      else{b.disabled=true;b.textContent='👇 PICK A PLAYER';}
-    }else{b.disabled=false;b.textContent='🎲 ROLL';}
+      if(hasRerolls){setBtn(false,'🎲 REROLL ('+rerollsLeft+' LEFT)',false);}
+      else{setBtn(true,'👇 PICK A PLAYER',false);}
+    }else{setBtn(false,'🎲 ROLL',true);}
   }
   function renderProg(){
     if(lineup.length<5) el('prog').textContent='SHOOTER '+(lineup.length+1)+' / 5';
@@ -1212,14 +1268,14 @@
     // deduct a reroll if this isn't the first roll of this phase
     if(rolled){if(rerollsLeft<=0)return;rerollsLeft--;}
     if(keeperPhase&&keeperOptions){if(rerollsLeft<=0)return;rerollsLeft--;}
-    rolling=true;el('rollBtn').disabled=true;if(ac().state==='suspended')ac().resume();
+    rolling=true;el('rollBtn').disabled=true;el('rollBtn').classList.remove('pulse');if(ac().state==='suspended')ac().resume();
     if(!keeperPhase){const final=pickSquad();let n=0;const iv=setInterval(()=>{renderRevealTakers(SQUADS[Math.floor(Math.random()*SQUADS.length)]);tone(400+Math.random()*300,.04,'square',.08);
       if(++n>=11){clearInterval(iv);renderRevealTakers(final);rolled=final;rolling=false;updateRollBtn();sfxKick();}},65);}
     else{let n=0;const iv=setInterval(()=>{renderRevealKeepers(pickThree());tone(400+Math.random()*300,.04,'square',.08);
       if(++n>=11){clearInterval(iv);keeperOptions=pickThree();renderRevealKeepers(keeperOptions);rolling=false;updateRollBtn();sfxKick();}},65);}}
   function rollFlags(){
     if(flagRolled){if(rerollsLeft<=0)return;rerollsLeft--;}
-    rolling=true;flagRolled=true;el('rollBtn').disabled=true;if(ac().state==='suspended')ac().resume();
+    rolling=true;flagRolled=true;el('rollBtn').disabled=true;el('rollBtn').classList.remove('pulse');if(ac().state==='suspended')ac().resume();
     let n=0;const iv=setInterval(()=>{renderRevealFlags(pickFlagThree());tone(400+Math.random()*300,.04,'square',.08);
       if(++n>=11){clearInterval(iv);renderRevealFlags(pickFlagThree());rolling=false;updateRollBtn();sfxKick();}},65);}
   function draftTaker(sq,pl){lineup.push({code:sq.code,year:sq.year,col:sq.col,player:pl});rolled=null;el('reveal').innerHTML='';renderProg();renderDraft();tone(660,.12,'triangle',.18,880);
@@ -1729,8 +1785,8 @@
   el('toBracketBtn').onclick=()=>{ enterBracket(); };
   function resetToBuild(){
     lineup=[];chosenKeeper=null;chosenFlag=null;flagPhase=false;flagRolled=false;keeperOptions=null;opponent=null;rolled=null;tournament=null;rerollsLeft=MAX_REROLLS;
-    el('reveal').innerHTML='';el('rollBtn').textContent='🎲 ROLL';el('rollBtn').classList.remove('hide');
-    renderProg();renderDraft();setScreen('build');
+    el('reveal').innerHTML='';el('rollBtn').classList.remove('hide');
+    renderProg();renderDraft();setScreen('build');updateRollBtn();
   }
   el('champAgain').onclick=resetToBuild;
   el('elimAgain').onclick=resetToBuild;
@@ -2002,6 +2058,60 @@
     const players=SQUADS.reduce((n,s)=>n+s.takers.length+(s.keeper?1:0),0);
     el('statTeams').textContent=teams;el('statSquads').textContent=squads;el('statPlayers').textContent=players.toLocaleString();
   }
+  // ===== HOME SCOREBOARD — ambient shootout ticking away on the landing page =====
+  let hbFlashT=null;
+  function hbFlash(txt,col){const f=el('hbFlash');if(!txt){f.classList.remove('on');f.innerHTML='&nbsp;';return;}
+    f.textContent=txt;f.style.color=col;f.classList.add('on');
+    clearTimeout(hbFlashT);hbFlashT=setTimeout(()=>f.classList.remove('on'),1000);}
+  const hbRowHTML=sq=>`<span class="hb-ind">▶</span><span class="flag" style="${flagStyle(sq.code,sq.col)}"></span>`+
+    `<span class="hb-team">${sq.code}<span class="hb-year">'${String(sq.year).slice(2)}</span></span>`+
+    `<span class="hb-dots">${'<span class="hb-dot"></span>'.repeat(5)}</span><span class="hb-score">0</span>`;
+  function hbPickTwo(){const i=Math.floor(Math.random()*SQUADS.length);let j;
+    do{j=Math.floor(Math.random()*SQUADS.length);}while(j===i);return[SQUADS[i],SQUADS[j]];}
+  function hbMatch(){
+    const[A,B]=hbPickTwo();const st={A,B,sa:0,sb:0,k:0,sd:false};
+    el('hbRowA').innerHTML=hbRowHTML(A);el('hbRowB').innerHTML=hbRowHTML(B);
+    el('hbRowA').classList.add('turn');el('hbRowB').classList.remove('turn');
+    hbFlash('','');
+    setTimeout(()=>hbKick(st),1400);
+  }
+  function hbKick(st){
+    // idle quietly while the tab is hidden or the player has left the home screen
+    if(document.hidden||el('homeScreen').classList.contains('hide')){setTimeout(()=>hbKick(st),2500);return;}
+    const aTurn=st.k%2===0,rowEl=el(aTurn?'hbRowA':'hbRowB');
+    const r=Math.random(),goal=r<0.7;
+    const label=goal?'GOAL!':r<0.85?'SAVED!':r<0.95?'WIDE!':'OFF THE BAR!';
+    const col=goal?'var(--yellow)':r<0.85?'var(--pink)':'var(--paper)';
+    if(!st.sd)rowEl.querySelectorAll('.hb-dot')[Math.floor(st.k/2)].classList.add(goal?'g':'m');
+    if(goal){aTurn?st.sa++:st.sb++;rowEl.querySelector('.hb-score').textContent=aTurn?st.sa:st.sb;}
+    hbFlash(label,col);
+    st.k++;
+    const ka=Math.ceil(st.k/2),kb=Math.floor(st.k/2);           // kicks taken so far by A / B
+    const over=st.sd?(st.k%2===0&&st.sa!==st.sb)
+                    :(st.k>=10?st.sa!==st.sb:(st.sa>st.sb+(5-kb)||st.sb>st.sa+(5-ka)));
+    if(over){
+      const aWins=st.sa>st.sb,w=aWins?st.A:st.B;
+      el(aWins?'hbRowA':'hbRowB').classList.add('turn');el(aWins?'hbRowB':'hbRowA').classList.remove('turn');
+      setTimeout(()=>hbFlash(`${w.code} WIN ${Math.max(st.sa,st.sb)}–${Math.min(st.sa,st.sb)}!`,'var(--green)'),1000);
+      setTimeout(hbMatch,4400);return;
+    }
+    if(!st.sd&&st.k>=10&&st.sa===st.sb){st.sd=true;setTimeout(()=>hbFlash('SUDDEN DEATH!','var(--yellow)'),1000);}
+    const nextA=st.k%2===0;
+    el('hbRowA').classList.toggle('turn',nextA);el('hbRowB').classList.toggle('turn',!nextA);
+    setTimeout(()=>hbKick(st),1250+Math.random()*450);
+  }
+  function hbStatic(){ // prefers-reduced-motion: one finished board, no animation
+    let A,B,sa,sb,dots;
+    do{[A,B]=hbPickTwo();sa=0;sb=0;dots=[[],[]];
+      for(let k=0;k<10;k++){const g=Math.random()<0.7;dots[k%2].push(g);if(g)k%2?sb++:sa++;}
+    }while(sa===sb);
+    el('hbRowA').innerHTML=hbRowHTML(A);el('hbRowB').innerHTML=hbRowHTML(B);
+    [['hbRowA',dots[0],sa],['hbRowB',dots[1],sb]].forEach(([id,ds,sc])=>{const r=el(id);
+      ds.forEach((g,i)=>r.querySelectorAll('.hb-dot')[i].classList.add(g?'g':'m'));
+      r.querySelector('.hb-score').textContent=sc;r.classList.toggle('turn',(sc===Math.max(sa,sb)));});
+    hbFlash(`${(sa>sb?A:B).code} WIN ${Math.max(sa,sb)}–${Math.min(sa,sb)}!`,'var(--green)');
+  }
+  function hbStart(){if(SQUADS.length<2)return;reduce?hbStatic():hbMatch();}
   el('homePlay').onclick=enterGame;
 
   renderProg();renderDraft();setScreen('build');
@@ -2009,8 +2119,8 @@
   requestAnimationFrame(loop);
   el('rollBtn').disabled=true;el('rollBtn').textContent='LOADING PLAYERS…';
   loadSquadsFromCSV().then(()=>{
-    el('rollBtn').disabled=false;el('rollBtn').textContent='🎲 ROLL';
-    updateHomeStats();
+    updateRollBtn();
+    updateHomeStats();hbStart();
     el('homePlay').disabled=false;el('homePlay').textContent='PLAY NOW →';
   }).catch(()=>{ el('rollBtn').textContent='⚠ FAILED TO LOAD players-template.csv'; el('homePlay').textContent='⚠ FAILED TO LOAD DATA'; });
 })();
