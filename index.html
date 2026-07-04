@@ -260,6 +260,15 @@
     transition:transform .06s;}
   .home-play:hover{transform:translate(-2px,-2px);box-shadow:9px 9px 0 var(--yellow);}
   .home-play:disabled{opacity:.5;cursor:default;}
+  .home-cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+  .home-play.alt{background:var(--blue);color:#fff;}
+  .home-play.alt:hover{box-shadow:9px 9px 0 var(--pink);}
+  #chBanner{border:4px solid var(--ink);background:var(--yellow);color:var(--ink);box-shadow:6px 6px 0 var(--ink);
+    padding:14px 18px;margin:0 0 22px;font-weight:800;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  #chBanner .flag{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);flex:none;}
+  #chBanner.hide{display:none;}
+  #chLinkInput{width:100%;box-sizing:border-box;border:3px solid var(--ink);background:#fff;padding:11px 12px;
+    font-family:'Space Grotesk',monospace,system-ui;font-size:13px;font-weight:700;margin:10px 0 14px;}
   .home-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px;}
   @media(max-width:680px){.home-steps{grid-template-columns:1fr;}}
   .home-step{background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--blue);
@@ -340,6 +349,7 @@
 <div class="wrap">
 
   <div id="homeScreen">
+    <div id="chBanner" class="hide"></div>
     <div class="home-hero">
       <div>
         <div class="home-score"><span class="s7">ROLL</span><span class="s0">5</span></div>
@@ -348,7 +358,10 @@
       <div class="home-copy">
         <h1>Roll the team.<br>Build your <span class="hl">dream</span> squad<img src="assets/football.png" class="h1-icon" alt=""></h1>
         <p>Roll real World Cup squads, draft five penalty takers and a keeper, then watch your roster run the shootout — can your team win the World Cup?</p>
-        <button class="home-play" id="homePlay" disabled>LOADING…</button>
+        <div class="home-cta">
+          <button class="home-play" id="homePlay" disabled>LOADING…</button>
+          <button class="home-play alt" id="homeChallenge" disabled>⚔ CHALLENGE A FRIEND</button>
+        </div>
       </div>
     </div>
 
@@ -441,6 +454,22 @@
     <div class="verdict" id="verdict"></div>
     <div class="reslist" id="reslist"></div>
     <button class="bigroll" id="contBtn">▶ CONTINUE</button>
+    <div id="chShareRow" class="shareRow hide">
+      <button class="sharebtn img" id="chCopyRes">🔗 COPY RESULT LINK</button>
+      <button class="sharebtn" id="chShareRes">↗ SHARE</button>
+      <button class="sharebtn" id="chHomeBtn">🏠 HOME</button>
+    </div>
+  </div>
+
+  <div class="card hide" id="chLinkScreen">
+    <h2 class="tt"><span class="tag">⚔ CHALLENGE</span> Your squad is locked in — send this to a friend</h2>
+    <p class="note">They'll draft their own squad, then the match plays itself. Same seed, same shootout — you'll both watch the exact same result.</p>
+    <input id="chLinkInput" readonly>
+    <div class="shareRow" style="justify-content:flex-start">
+      <button class="sharebtn img" id="chCopyBtn">🔗 COPY LINK</button>
+      <button class="sharebtn" id="chShareBtn">↗ SHARE</button>
+      <button class="sharebtn" id="chBackHome">🏠 HOME</button>
+    </div>
   </div>
 
   <div class="card" id="groupScreen" style="display:none">
@@ -687,6 +716,22 @@
   // autoplay pacing — the match runs itself; the spectator only picks the speed
   const A_PREP=1.05, RESULT_HOLD=1.6;   // seconds a taker "steps up" / a result stays on screen (at 1×)
   let playSpeed=1,skipping=false;       // skipping = SKIP TO RESULT pressed: crank the sim, mute sfx
+
+  // ===== SEEDED RNG (challenge matches) =====
+  // Every random decision inside the match engine goes through rnd(). Tournament play keeps
+  // Math.random; a challenge match swaps in a seeded stream so the same link replays the exact
+  // same shootout on any device. Visual-only noise (net particles, screen shake) stays on
+  // Math.random so it never consumes the seeded stream.
+  let rnd=Math.random;
+  function xmur3(str){let h=1779033703^str.length;
+    for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+    return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^=h>>>16)>>>0;};}
+  function mulberry32(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+
+  // challenge state: null in tournament play, {A,B,seed,watch} during a friend match
+  let gameMode='tournament';   // 'tournament' | 'chCreate' | 'chAccept'
+  let challenge=null,pendingChallenge=null,pendingWatch=null;
   // ---- character sprites (uploaded SVGs) ----
   const SPR_SRC={"ball": "assets/football.png",
     "kIdle": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ia2F0bWFuXzIiIGRhdGEtbmFtZT0ia2F0bWFuIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI0MiA1MzIuMDkiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICMxMjFjMGE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogIzQwOTkwMDsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmaWxsOiAjOTEzYjAwOwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZpbGw6ICNmZmU0YzA7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZmlsbDogI2Q4ZDU2NDsKICAgICAgfQoKICAgICAgLmNscy02IHsKICAgICAgICBmaWxsOiAjMzM3NTAwOwogICAgICB9CgogICAgICAuY2xzLTcgewogICAgICAgIGZpbGw6ICMwMDEwOGQ7CiAgICAgIH0KCiAgICAgIC5jbHMtOCB7CiAgICAgICAgZmlsbDogI2ZmZjsKICAgICAgfQoKICAgICAgLmNscy05IHsKICAgICAgICBmaWxsOiAjZmZkNTk5OwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0ia2F0bWFuXzEiIGRhdGEtbmFtZT0ia2F0bWFuIDEiPgogICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSI1NCIgeT0iMTIxLjU5IiB3aWR0aD0iMTM0IiBoZWlnaHQ9IjE4My41NiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSI4NS41IiB5PSIxNjcuOSIgd2lkdGg9IjcxIiBoZWlnaHQ9IjEwNC4zOCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy05IiB4PSI5NCIgeT0iODQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy00IiB4PSI2OC44NCIgeT0iMCIgd2lkdGg9IjEwNC4zMiIgaGVpZ2h0PSI5OSIvPgogICAgPHBvbHlnb24gY2xhc3M9ImNscy0xIiBwb2ludHM9IjE3My4xNiAwIDE3My4xNiAxNi4zNCAxNDYuMDUgMTYuMzQgMTQ2LjA1IDI2LjM3IDk1Ljk1IDI2LjM3IDk1Ljk1IDE2LjM0IDY4Ljg0IDE2LjM0IDY4Ljg0IDAgMTczLjE2IDAiLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNiIgcG9pbnRzPSIxODggMzA1LjE1IDE4OCA0MTAuMDcgMTM0IDQxMC4wNyAxMzQgMzYyLjQ2IDEwOCAzNjIuNDYgMTA4IDQxMC4wNyA1NCA0MTAuMDcgNTQgMzA1LjE1IDE4OCAzMDUuMTUiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNiIgeD0iMTg4IiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSIxNzguMTYiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNiIgeT0iMTIxLjU5IiB3aWR0aD0iNTQiIGhlaWdodD0iMTc4LjE2Ii8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTEiIHg9IjE4OCIgeT0iMjk5Ljc1IiB3aWR0aD0iNTQiIGhlaWdodD0iNDUuMzQiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMSIgeT0iMjk5Ljc1IiB3aWR0aD0iNTQiIGhlaWdodD0iNDUuMzQiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtOSIgeD0iMTM0IiB5PSI0MDkuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy05IiB4PSI1NCIgeT0iNDA5LjA3IiB3aWR0aD0iNTQiIGhlaWdodD0iOTIuNDgiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMSIgeD0iMTM0IiB5PSI1MDEuNTUiIHdpZHRoPSI1NCIgaGVpZ2h0PSIzMC41NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1NCIgeT0iNTAxLjU1IiB3aWR0aD0iNTQiIGhlaWdodD0iMzAuNTQiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtOCIgeD0iODUuNSIgeT0iMzguNCIgd2lkdGg9IjI0Ljg5IiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNyIgeD0iOTcuMDgiIHk9IjM4LjQiIHdpZHRoPSIxMy4zMSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTMiIHg9IjEwMi42NSIgeT0iNjkuNDgiIHdpZHRoPSIzNi43MSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTgiIHg9IjEzMS42MSIgeT0iMzguNCIgd2lkdGg9IjI0Ljg5IiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNyIgeD0iMTMxLjYxIiB5PSIzOC40IiB3aWR0aD0iMTMuMzEiIGhlaWdodD0iMTEuMSIvPgogIDwvZz4KPC9zdmc+", "kLeft": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ia2F0bWFuXzIiIGRhdGEtbmFtZT0ia2F0bWFuIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDM2MS44NSA1NDQuMjYiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICMxMjFjMGE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogIzQwOTkwMDsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmaWxsOiAjOTEzYjAwOwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZpbGw6ICNmZmU0YzA7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZmlsbDogI2Q4ZDU2NDsKICAgICAgfQoKICAgICAgLmNscy02IHsKICAgICAgICBmaWxsOiAjMzM3NTAwOwogICAgICB9CgogICAgICAuY2xzLTcgewogICAgICAgIGZpbGw6ICMwMDEwOGQ7CiAgICAgIH0KCiAgICAgIC5jbHMtOCB7CiAgICAgICAgZmlsbDogI2ZmZjsKICAgICAgfQoKICAgICAgLmNscy05IHsKICAgICAgICBmaWxsOiAjZmZkNTk5OwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0ia2F0bWFuXzEiIGRhdGEtbmFtZT0ia2F0bWFuIDEiPgogICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSIxNzEuNzQiIHk9IjEzMy43NiIgd2lkdGg9IjEzNCIgaGVpZ2h0PSIxODMuNTYiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNSIgeD0iMjAzLjI0IiB5PSIxODAuMDYiIHdpZHRoPSI3MSIgaGVpZ2h0PSIxMDQuMzgiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtOSIgeD0iMjExLjc0IiB5PSI5Ni4yNCIgd2lkdGg9IjU0IiBoZWlnaHQ9IjU0Ii8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTQiIHg9IjE4Ni41OCIgeT0iMTIuMTciIHdpZHRoPSIxMDQuMzIiIGhlaWdodD0iOTkiLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMSIgcG9pbnRzPSIxODYuNTggMTIuMTcgMTg2LjU4IDI4LjUxIDIxMy42OSAyOC41MSAyMTMuNjkgMzguNTQgMjYzLjc5IDM4LjU0IDI2My43OSAyOC41MSAyOTAuOSAyOC41MSAyOTAuOSAxMi4xNyAxODYuNTggMTIuMTciLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNiIgcG9pbnRzPSIxNzEuNzQgMzE3LjMyIDE3MS43NCA0MjIuMjQgMjI1Ljc0IDQyMi4yNCAyMjUuNzQgMzc0LjYzIDI1MS43NCAzNzQuNjMgMjUxLjc0IDQyMi4yNCAzMDUuNzQgNDIyLjI0IDMwNS43NCAzMTcuMzIgMTcxLjc0IDMxNy4zMiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy02IiB4PSI4NC42MSIgeT0iMjcuNDciIHdpZHRoPSI1NCIgaGVpZ2h0PSIxNzguMTYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC00OS41MyAxMDcuODIpIHJvdGF0ZSgtNDMuMTQpIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTEiIHg9IjguMiIgeT0iMTIuMzMiIHdpZHRoPSI1NCIgaGVpZ2h0PSI0NS4zNCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE0LjQyIDMzLjUzKSByb3RhdGUoLTQzLjE0KSIvPgogICAgPHJlY3QgY2xhc3M9ImNscy05IiB4PSIxNzEuNzQiIHk9IjQyMS4yNCIgd2lkdGg9IjU0IiBoZWlnaHQ9IjY0LjkxIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTkiIHg9IjI1MS43NCIgeT0iNDIxLjI0IiB3aWR0aD0iNTQiIGhlaWdodD0iOTIuNDgiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMSIgeD0iMTcxLjc0IiB5PSI0ODYuMTUiIHdpZHRoPSI1NCIgaGVpZ2h0PSIyMS40MyIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSIyNTEuNzQiIHk9IjUxMy43MiIgd2lkdGg9IjU0IiBoZWlnaHQ9IjMwLjU0Ii8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTgiIHg9IjI0OS4zNSIgeT0iNTAuNTciIHdpZHRoPSIyNC44OSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTciIHg9IjI0OS4zNSIgeT0iNTAuNTciIHdpZHRoPSIxMy4zMSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTMiIHg9IjIyMC4zOSIgeT0iODEuNjUiIHdpZHRoPSIzNi43MSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTgiIHg9IjIwMy4yNCIgeT0iNTAuNTciIHdpZHRoPSIyNC44OSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTciIHg9IjIxNC44MiIgeT0iNTAuNTciIHdpZHRoPSIxMy4zMSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTYiIHg9IjI1NC4yNCIgeT0iMjcuNDciIHdpZHRoPSI1NCIgaGVpZ2h0PSIxNzguMTYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zLjY4IDIyMy44KSByb3RhdGUoLTQzLjE0KSIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSIxNzcuODQiIHk9IjEyLjMzIiB3aWR0aD0iNTQiIGhlaWdodD0iNDUuMzQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMxLjQzIDE0OS41Mikgcm90YXRlKC00My4xNCkiLz4KICA8L2c+Cjwvc3ZnPg==", "kRight": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ia2F0bWFuXzIiIGRhdGEtbmFtZT0ia2F0bWFuIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDM2MS44NSA1NDQuMjYiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICMxMjFjMGE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogIzQwOTkwMDsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmaWxsOiAjOTEzYjAwOwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZpbGw6ICNmZmU0YzA7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZmlsbDogI2Q4ZDU2NDsKICAgICAgfQoKICAgICAgLmNscy02IHsKICAgICAgICBmaWxsOiAjMzM3NTAwOwogICAgICB9CgogICAgICAuY2xzLTcgewogICAgICAgIGZpbGw6ICMwMDEwOGQ7CiAgICAgIH0KCiAgICAgIC5jbHMtOCB7CiAgICAgICAgZmlsbDogI2ZmZjsKICAgICAgfQoKICAgICAgLmNscy05IHsKICAgICAgICBmaWxsOiAjZmZkNTk5OwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0ia2F0bWFuXzEiIGRhdGEtbmFtZT0ia2F0bWFuIDEiPgogICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSI1Ni4xMSIgeT0iMTMzLjc2IiB3aWR0aD0iMTM0IiBoZWlnaHQ9IjE4My41NiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSI4Ny42MSIgeT0iMTgwLjA2IiB3aWR0aD0iNzEiIGhlaWdodD0iMTA0LjM4Ii8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTkiIHg9Ijk2LjExIiB5PSI5Ni4yNCIgd2lkdGg9IjU0IiBoZWlnaHQ9IjU0Ii8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTQiIHg9IjcwLjk1IiB5PSIxMi4xNyIgd2lkdGg9IjEwNC4zMiIgaGVpZ2h0PSI5OSIvPgogICAgPHBvbHlnb24gY2xhc3M9ImNscy0xIiBwb2ludHM9IjE3NS4yNyAxMi4xNyAxNzUuMjcgMjguNTEgMTQ4LjE2IDI4LjUxIDE0OC4xNiAzOC41NCA5OC4wNiAzOC41NCA5OC4wNiAyOC41MSA3MC45NSAyOC41MSA3MC45NSAxMi4xNyAxNzUuMjcgMTIuMTciLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNiIgcG9pbnRzPSIxOTAuMTEgMzE3LjMyIDE5MC4xMSA0MjIuMjQgMTM2LjExIDQyMi4yNCAxMzYuMTEgMzc0LjYzIDExMC4xMSAzNzQuNjMgMTEwLjExIDQyMi4yNCA1Ni4xMSA0MjIuMjQgNTYuMTEgMzE3LjMyIDE5MC4xMSAzMTcuMzIiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNiIgeD0iMTYxLjE2IiB5PSI4OS41NSIgd2lkdGg9IjE3OC4xNiIgaGVpZ2h0PSI1NCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTUuOTEgMjE5LjQ3KSByb3RhdGUoLTQ2Ljg2KSIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSIzMDMuOTgiIHk9IjguMDEiIHdpZHRoPSI0NS4zNCIgaGVpZ2h0PSI1NCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzcuNzYgMjQ5LjQzKSByb3RhdGUoLTQ2Ljg2KSIvPgogICAgPHJlY3QgY2xhc3M9ImNscy05IiB4PSIxMzYuMTEiIHk9IjQyMS4yNCIgd2lkdGg9IjU0IiBoZWlnaHQ9IjY0LjkxIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTkiIHg9IjU2LjExIiB5PSI0MjEuMjQiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSIxMzYuMTEiIHk9IjQ4Ni4xNSIgd2lkdGg9IjU0IiBoZWlnaHQ9IjIxLjQzIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTEiIHg9IjU2LjExIiB5PSI1MTMuNzIiIHdpZHRoPSI1NCIgaGVpZ2h0PSIzMC41NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy04IiB4PSI4Ny42MSIgeT0iNTAuNTciIHdpZHRoPSIyNC44OSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTciIHg9Ijk5LjE5IiB5PSI1MC41NyIgd2lkdGg9IjEzLjMxIiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMyIgeD0iMTA0Ljc2IiB5PSI4MS42NSIgd2lkdGg9IjM2LjcxIiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtOCIgeD0iMTMzLjcyIiB5PSI1MC41NyIgd2lkdGg9IjI0Ljg5IiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNyIgeD0iMTMzLjcyIiB5PSI1MC41NyIgd2lkdGg9IjEzLjMxIiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNiIgeD0iLTguNDciIHk9Ijg5LjU1IiB3aWR0aD0iMTc4LjE2IiBoZWlnaHQ9IjU0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNTkuNTYgOTUuNjgpIHJvdGF0ZSgtNDYuODYpIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTEiIHg9IjEzNC4zNSIgeT0iOC4wMSIgd2lkdGg9IjQ1LjM0IiBoZWlnaHQ9IjU0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNC4xMSAxMjUuNjUpIHJvdGF0ZSgtNDYuODYpIi8+CiAgPC9nPgo8L3N2Zz4=", "pBack": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ia2F0bWFuXzIiIGRhdGEtbmFtZT0ia2F0bWFuIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI0MiA1MzIuMDkiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICMxMjFjMGE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogI2ZmZTRjMDsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmaWxsOiAjMDA0Zjc2OwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZpbGw6ICMxNDc0OTk7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZmlsbDogI2ZmZDU5OTsKICAgICAgfQoKICAgICAgLmNscy02IHsKICAgICAgICBmaWxsOiAjYTg4ODAwOwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0ia2F0bWFuXzEiIGRhdGEtbmFtZT0ia2F0bWFuIDEiPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSI5NCIgeT0iODQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy00IiB4PSI1NCIgeT0iMTIxLjU5IiB3aWR0aD0iMTM0IiBoZWlnaHQ9IjE4My41NiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSI2OC44NCIgeT0iMCIgd2lkdGg9IjEwNC4zMiIgaGVpZ2h0PSI5OSIvPgogICAgPHBvbHlnb24gY2xhc3M9ImNscy02IiBwb2ludHM9IjE3My4xNiAwIDE3My4xNiA3MC41NSAxNDYuMDUgNzAuNTUgMTQ2LjA1IDgwLjU4IDk1Ljk1IDgwLjU4IDk1Ljk1IDcwLjU1IDY4Ljg0IDcwLjU1IDY4Ljg0IDAgMTczLjE2IDAiLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIxODggMzA1LjE1IDE4OCA0MTAuMDcgMTM0IDQxMC4wNyAxMzQgMzYyLjQ2IDEwOCAzNjIuNDYgMTA4IDQxMC4wNyA1NCA0MTAuMDcgNTQgMzA1LjE1IDE4OCAzMDUuMTUiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMyIgeD0iMTg4IiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0zIiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSIxODgiIHk9IjIxNC4wNyIgd2lkdGg9IjU0IiBoZWlnaHQ9IjEzMS4wMiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB5PSIyMTQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSIxMzEuMDIiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNSIgeD0iMTM0IiB5PSI0MDkuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSI1NCIgeT0iNDA5LjA3IiB3aWR0aD0iNTQiIGhlaWdodD0iOTIuNDgiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMSIgeD0iMTM0IiB5PSI1MDEuNTUiIHdpZHRoPSI1NCIgaGVpZ2h0PSIzMC41NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1NCIgeT0iNTAxLjU1IiB3aWR0aD0iNTQiIGhlaWdodD0iMzAuNTQiLz4KICA8L2c+Cjwvc3ZnPg==", "pIdle": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ia2F0bWFuXzIiIGRhdGEtbmFtZT0ia2F0bWFuIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI0MiA1MzIuMDkiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICMxMjFjMGE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogIzkxM2IwMDsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmaWxsOiAjZmZlNGMwOwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZpbGw6ICNkOGQ1NjQ7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZmlsbDogI2ZmZjsKICAgICAgfQoKICAgICAgLmNscy02IHsKICAgICAgICBmaWxsOiAjMDA0Zjc2OwogICAgICB9CgogICAgICAuY2xzLTcgewogICAgICAgIGZpbGw6ICMxNDc0OTk7CiAgICAgIH0KCiAgICAgIC5jbHMtOCB7CiAgICAgICAgZmlsbDogI2ZmZDU5OTsKICAgICAgfQoKICAgICAgLmNscy05IHsKICAgICAgICBmaWxsOiAjYTg4ODAwOwogICAgICB9CgogICAgICAuY2xzLTEwIHsKICAgICAgICBmaWxsOiAjMjZhNTYyOwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0ia2F0bWFuXzEiIGRhdGEtbmFtZT0ia2F0bWFuIDEiPgogICAgPHJlY3QgY2xhc3M9ImNscy03IiB4PSI1NCIgeT0iMTIxLjU5IiB3aWR0aD0iMTM0IiBoZWlnaHQ9IjE4My41NiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy00IiB4PSI4NS41IiB5PSIxNjcuOSIgd2lkdGg9IjcxIiBoZWlnaHQ9IjEwNC4zOCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy04IiB4PSI5NCIgeT0iODQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0zIiB4PSI2OC44NCIgeT0iMCIgd2lkdGg9IjEwNC4zMiIgaGVpZ2h0PSI5OSIvPgogICAgPHBvbHlnb24gY2xhc3M9ImNscy05IiBwb2ludHM9IjE3My4xNiAwIDE3My4xNiAxNi4zNCAxNDYuMDUgMTYuMzQgMTQ2LjA1IDI2LjM3IDk1Ljk1IDI2LjM3IDk1Ljk1IDE2LjM0IDY4Ljg0IDE2LjM0IDY4Ljg0IDAgMTczLjE2IDAiLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNiIgcG9pbnRzPSIxODggMzA1LjE1IDE4OCA0MTAuMDcgMTM0IDQxMC4wNyAxMzQgMzYyLjQ2IDEwOCAzNjIuNDYgMTA4IDQxMC4wNyA1NCA0MTAuMDcgNTQgMzA1LjE1IDE4OCAzMDUuMTUiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNiIgeD0iMTg4IiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy02IiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy04IiB4PSIxODgiIHk9IjIxNC4wNyIgd2lkdGg9IjU0IiBoZWlnaHQ9IjEzMS4wMiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy04IiB5PSIyMTQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSIxMzEuMDIiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtOCIgeD0iMTM0IiB5PSI0MDkuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy04IiB4PSI1NCIgeT0iNDA5LjA3IiB3aWR0aD0iNTQiIGhlaWdodD0iOTIuNDgiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMSIgeD0iMTM0IiB5PSI1MDEuNTUiIHdpZHRoPSI1NCIgaGVpZ2h0PSIzMC41NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1NCIgeT0iNTAxLjU1IiB3aWR0aD0iNTQiIGhlaWdodD0iMzAuNTQiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNSIgeD0iODUuNSIgeT0iMzguNCIgd2lkdGg9IjI0Ljg5IiBoZWlnaHQ9IjExLjEiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMTAiIHg9Ijk3LjA4IiB5PSIzOC40IiB3aWR0aD0iMTMuMzEiIGhlaWdodD0iMTEuMSIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSIxMDIuNjUiIHk9IjY5LjQ4IiB3aWR0aD0iMzYuNzEiIGhlaWdodD0iMTEuMSIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSIxMzEuNjEiIHk9IjM4LjQiIHdpZHRoPSIyNC44OSIgaGVpZ2h0PSIxMS4xIi8+CiAgICA8cmVjdCBjbGFzcz0iY2xzLTEwIiB4PSIxMzEuNjEiIHk9IjM4LjQiIHdpZHRoPSIxMy4zMSIgaGVpZ2h0PSIxMS4xIi8+CiAgPC9nPgo8L3N2Zz4=", "pShoot": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0ia2F0bWFuXzIiIGRhdGEtbmFtZT0ia2F0bWFuIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI0MiA1MzIuMDkiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGw6ICMxMjFjMGE7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogI2ZmZTRjMDsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmaWxsOiAjMDA0Zjc2OwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZpbGw6ICMxNDc0OTk7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZmlsbDogI2ZmZDU5OTsKICAgICAgfQoKICAgICAgLmNscy02IHsKICAgICAgICBmaWxsOiAjYTg4ODAwOwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyBpZD0ia2F0bWFuXzEiIGRhdGEtbmFtZT0ia2F0bWFuIDEiPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSI5NCIgeT0iODQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy00IiB4PSI1NCIgeT0iMTIxLjU5IiB3aWR0aD0iMTM0IiBoZWlnaHQ9IjE4My41NiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSI2OC44NCIgeT0iMCIgd2lkdGg9IjEwNC4zMiIgaGVpZ2h0PSI5OSIvPgogICAgPHBvbHlnb24gY2xhc3M9ImNscy02IiBwb2ludHM9IjE3My4xNiAwIDE3My4xNiA3MC41NSAxNDYuMDUgNzAuNTUgMTQ2LjA1IDgwLjU4IDk1Ljk1IDgwLjU4IDk1Ljk1IDcwLjU1IDY4Ljg0IDcwLjU1IDY4Ljg0IDAgMTczLjE2IDAiLz4KICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIxODggMzA1LjE1IDE4OCA0MTAuMDcgMTM0IDQxMC4wNyAxMzQgMzYyLjQ2IDEwOCAzNjIuNDYgMTA4IDQxMC4wNyA1NCA0MTAuMDcgNTQgMzA1LjE1IDE4OCAzMDUuMTUiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMyIgeD0iMTg4IiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0zIiB5PSIxMjEuNTkiIHdpZHRoPSI1NCIgaGVpZ2h0PSI5Mi40OCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSIxODgiIHk9IjIxNC4wNyIgd2lkdGg9IjU0IiBoZWlnaHQ9IjEzMS4wMiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB5PSIyMTQuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSIxMzEuMDIiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtNSIgeD0iMTM0IiB5PSI0MDkuMDciIHdpZHRoPSI1NCIgaGVpZ2h0PSI2MS43MiIvPgogICAgPHJlY3QgY2xhc3M9ImNscy01IiB4PSI1NCIgeT0iNDA5LjA3IiB3aWR0aD0iNTQiIGhlaWdodD0iOTIuNDgiLz4KICAgIDxyZWN0IGNsYXNzPSJjbHMtMSIgeD0iMTM0IiB5PSI0NzAuNzkiIHdpZHRoPSI1NCIgaGVpZ2h0PSIyMC4zOCIvPgogICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1NCIgeT0iNTAxLjU1IiB3aWR0aD0iNTQiIGhlaWdodD0iMzAuNTQiLz4KICA8L2c+Cjwvc3ZnPg=="};
@@ -698,8 +743,6 @@
   const goalPt=(gx,gy)=>({x:GOAL.l+(gx*0.5+0.5)*GW,y:GOAL.bot-gy*GH});
   const lerp=(a,b,t)=>a+(b-a)*t,easeOut=t=>1-Math.pow(1-t,2.2);
   const norm=v=>(v-1)/9;
-  const POWER_SCALE_MAX=10;   // Power stat is rated 1-10; the gauge's reachable ceiling is stats.pow/10 of full height
-  const powerCapFrac=()=>Math.min(1,Math.max(0.05,stats.pow/POWER_SCALE_MAX));
 
   const stats={pow:7,tec:7};
   let screen='build',subMode='attack',phase='idle';
@@ -785,45 +828,60 @@
     keeper=mkKeeper();keeper.r=keeperRadius(oppKeeper||{rating:7});keeper.rating=(oppKeeper||{rating:7}).rating||7;ball=null;result=null;}
   // Shot selection from the taker's stats. Technique pushes the target toward the corners and adds
   // curve/chip flair (and fewer skiers); Power sets how much of the pace ceiling he uses.
+  // Pure: returns {aimX,aimY,curve,strikeY,power} — used for YOUR takers, and for the opponent's
+  // takers too in challenge matches, so both squads shoot with the same brain.
   function chooseYourShot(t){
     const tec=norm(t.tec||7);
-    const side=Math.random()<.5?-1:1;
-    const mag=0.30+0.62*tec*(0.45+0.55*Math.random());
+    const side=rnd()<.5?-1:1;
+    const mag=0.30+0.62*tec*(0.45+0.55*rnd());
     let tx=side*Math.min(0.98,mag);
-    let ty=0.18+(0.55+0.4*tec)*Math.random()*0.95;ty=Math.min(0.98,ty);
-    if(Math.random()<(1-tec)*0.07)ty=1.18;                                   // skied it
-    else if(Math.random()<(1-tec)*0.05)tx=side*(1.02+Math.random()*0.06);    // dragged wide
+    let ty=0.18+(0.55+0.4*tec)*rnd()*0.95;ty=Math.min(0.98,ty);
+    if(rnd()<(1-tec)*0.07)ty=1.18;                            // skied it
+    else if(rnd()<(1-tec)*0.05)tx=side*(1.02+rnd()*0.06);     // dragged wide
     let curve=0;
-    if(Math.random()<0.20+0.45*tec)curve=side*(0.15+0.40*Math.random());     // whips it toward the same corner
+    if(rnd()<0.20+0.45*tec)curve=side*(0.15+0.40*rnd());      // whips it toward the same corner
     let strikeY=0;
-    if(tec>0.6&&ty<0.45&&Math.random()<0.05)strikeY=0.7;                     // the occasional Panenka-ish chip
+    if(tec>0.6&&ty<0.45&&rnd()<0.05)strikeY=0.7;              // the occasional Panenka-ish chip
     // aimX/aimY are pre-curve/pre-chip so the final ball lands on (tx,ty) — and a keeper who
-    // doesn't read the strike (launchAttack) still guesses off the raw aim, exactly as before
-    shot.aimX=Math.max(AIMX_MIN,Math.min(AIMX_MAX,tx-curve));
-    shot.aimY=Math.max(AIMY_MIN,Math.min(AIMY_MAX,ty-0.32*strikeY));
-    shot.curve=curve;shot.strikeY=strikeY;
-    shot.power=powerCapFrac()*(0.62+0.38*Math.random());
+    // doesn't read the strike still guesses off the raw aim, exactly as before
+    return {aimX:Math.max(AIMX_MIN,Math.min(AIMX_MAX,tx-curve)),
+            aimY:Math.max(AIMY_MIN,Math.min(AIMY_MAX,ty-0.32*strikeY)),
+            curve,strikeY,
+            power:Math.min(1,Math.max(0.05,(t.p||7)/10))*(0.62+0.38*rnd())};
   }
   function launchAttack(){phase='flight';sfxBallKick();
     const ok=oppKeeper||{rating:7};
-    // keeper guesses near your AIM more often (and tighter) the deeper the tournament goes
-    const sk=stageK();let kgx,kgy;
-    if(Math.random()<sk.g){
-      // sometimes he reads the strike itself — curve and chip included — and covers the true landing spot
-      const readsStrike=Math.random()<sk.read;
-      const gx=readsStrike?Math.max(-1,Math.min(1,shot.aimX+shot.curve)):shot.aimX;
-      const gy=readsStrike?Math.max(0,Math.min(1.05,shot.aimY+0.32*shot.strikeY)):shot.aimY;
-      kgx=gx+(Math.random()*2-1)*0.34*sk.spd;kgy=gy+(Math.random()*2-1)*0.26*sk.spd;}
-    else{kgx=(Math.random()*2-1)*0.9;kgy=0.12+Math.random()*0.72;}
+    let kgx,kgy,pad,spd;
+    if(challenge){
+      // friend match: the opposing keeper thinks exactly like keeperAutoDive — rating only,
+      // no stage difficulty, so both squads play by the same rules
+      const rt=norm(ok.rating||7);pad=0;spd=1;
+      if(rnd()<0.30+0.40*rt){
+        const readsStrike=rnd()<0.35+0.30*rt;
+        const gx=readsStrike?Math.max(-1,Math.min(1,shot.aimX+shot.curve)):shot.aimX;
+        const gy=readsStrike?Math.max(0,Math.min(1.05,shot.aimY+0.32*shot.strikeY)):shot.aimY;
+        kgx=gx+(rnd()*2-1)*(0.44-0.30*rt);kgy=gy+(rnd()*2-1)*(0.36-0.22*rt);}
+      else{kgx=(rnd()<.5?-1:1)*(0.35+rnd()*0.6);kgy=0.12+rnd()*0.72;}
+    }else{
+      // tournament: keeper guesses near your AIM more often (and tighter) the deeper you go
+      const sk=stageK();pad=sk.pad;spd=sk.spd;
+      if(rnd()<sk.g){
+        // sometimes he reads the strike itself — curve and chip included — and covers the true landing spot
+        const readsStrike=rnd()<sk.read;
+        const gx=readsStrike?Math.max(-1,Math.min(1,shot.aimX+shot.curve)):shot.aimX;
+        const gy=readsStrike?Math.max(0,Math.min(1.05,shot.aimY+0.32*shot.strikeY)):shot.aimY;
+        kgx=gx+(rnd()*2-1)*0.34*sk.spd;kgy=gy+(rnd()*2-1)*0.26*sk.spd;}
+      else{kgx=(rnd()*2-1)*0.9;kgy=0.12+rnd()*0.72;}
+    }
     kgx=Math.max(-1,Math.min(1,kgx));kgy=Math.max(0.05,Math.min(1,kgy));
     keeper=mkKeeper();keeper.committed=true;keeper.t=0;keeper.r=keeperRadius(ok);keeper.rating=ok.rating||7;
-    keeper.padBonus=sk.pad;keeper.diveDur=KEEPER_DIVE*sk.spd;
+    keeper.padBonus=pad;keeper.diveDur=KEEPER_DIVE*spd;
     keeper.sx=(GOAL.l+GOAL.r)/2;keeper.sy=KEEPER_REST_Y;   // rests feet-on-line, dives out to the guess
     const kp=goalPt(kgx,kgy);
     keeper.cx=Math.max(GOAL.l+26,Math.min(GOAL.r-26,kp.x));
     keeper.cy=Math.max(KEEPER_DIVE_MIN_CY,Math.min(GOAL.bot-12,kp.y));   // grounded: jumps, never flies to the top corner
-    // POWER → ball speed, scaled by the striker's Power stat, exactly as before. The gauge cap (powerCapFrac)
-    // additionally bounds how high shot.power itself can reach — that's Power's second, independent lever.
+    // POWER → ball speed: shot.power already rolls under the taker's p/10 ceiling (chooseYourShot),
+    // and the stat scales the pace multiplier again — Power's second, independent lever.
     let pace=0.28+shot.power*(0.6+0.07*(stats.pow-1));
     // STRIKE-Y: under the ball (>0) chips it — slower + lofted; top (<0) drives it down, keeps pace.
     const vy=shot.strikeY, chip=Math.max(0,vy);
@@ -840,8 +898,8 @@
     else if(ax>1.0||fy>1.0||fy<-0.05){r='OUT';}
     else if(inBand(ax)||inBand(fy)){
       const post=inBand(ax);
-      if(Math.random()<0.75){r='GOAL';woodHit=post?'post-in':'bar-in';}   // unsaveable deflection
-      else{r='OUT';woodHit=post?'post':'bar';}                            // sometimes it comes back out
+      if(rnd()<0.75){r='GOAL';woodHit=post?'post-in':'bar-in';}   // unsaveable deflection
+      else{r='OUT';woodHit=post?'post':'bar';}                    // sometimes it comes back out
     }
     else{const bp=goalPt(Math.max(-1.05,Math.min(1.05,fx)),Math.max(0,Math.min(1.05,fy)));
       const saved=keeperCatches(bp.x,bp.y);
@@ -859,28 +917,45 @@
   // ---- DEFEND (your keeper AI reads the taker and dives on his own) ----
   function chooseAIShot(t){
     // Takers now only carry {p, tec} — accuracy/old-technique/composure all collapsed into tec.
-    const side=Math.random()<.5?-1:1;
-    let mag=0.30+0.62*norm(t.tec)*(0.45+0.55*Math.random());
+    const side=rnd()<.5?-1:1;
+    let mag=0.30+0.62*norm(t.tec)*(0.45+0.55*rnd());
     let tx=side*Math.min(0.98,mag);
-    let ty=0.18+(0.55+0.4*norm(t.tec))*Math.random()*0.95;ty=Math.min(0.98,ty);
-    if(Math.random()<(1-norm(t.tec))*0.07){ty=1.18;}          // occasional skyer
+    let ty=0.18+(0.55+0.4*norm(t.tec))*rnd()*0.95;ty=Math.min(0.98,ty);
+    if(rnd()<(1-norm(t.tec))*0.07){ty=1.18;}          // occasional skyer
     return{tx,ty};
   }
+  // challenge matches: opponent takers shoot with the SAME brain as yours (chooseYourShot),
+  // translated into the defend-path shape — true landing spot, pre-curve raw aim (for keeper
+  // deception) and a flight time from the same pace formula as launchAttack
+  function chooseChallengeShot(t){
+    const s=chooseYourShot(t);
+    let pace=0.28+s.power*(0.6+0.07*((t.p||7)-1));
+    pace*=(1-0.5*Math.max(0,s.strikeY));
+    return {tx:s.aimX+s.curve,
+            ty:Math.max(-0.05,Math.min(1.12,s.aimY+0.32*s.strikeY)),
+            rawTx:s.aimX,rawTy:s.aimY,
+            dur:0.74/(0.6+pace)};
+  }
   function launchAIShot(){const tt=goalPt(aiShot.tx,Math.max(0.02,Math.min(1.12,aiShot.ty)));
-    // flight time scales with the taker's Power and shrinks deeper in the tournament — strong takers must be anticipated, not reacted to
-    const dur=Math.max(0.34,(0.72-0.032*(aiTaker&&aiTaker.p||6))*(stageK().shot||1));
+    // flight time scales with the taker's Power and shrinks deeper in the tournament — strong takers
+    // must be anticipated, not reacted to. Challenge shots carry their own dur (same formula as yours).
+    const dur=aiShot.dur||Math.max(0.34,(0.72-0.032*(aiTaker&&aiTaker.p||6))*(stageK().shot||1));
     aiBall={t:0,dur,fromX:SPOT.x,fromY:SPOT.y,toX:tt.x,toY:tt.y,pace:0.85};phase='d_flight';sfxBallKick();}
   // Your keeper decides where to go: high-rated keepers read the taker more often (and land closer
   // to the true target when they do); everyone else picks a corner and prays.
   function keeperAutoDive(){
     const k=(chosenKeeper&&chosenKeeper.keeper)||{rating:7},rt=norm(k.rating||7);
     let gx,gy;
-    if(Math.random()<0.30+0.40*rt){
-      gx=aiShot.tx+(Math.random()*2-1)*(0.44-0.30*rt);
-      gy=aiShot.ty+(Math.random()*2-1)*(0.36-0.22*rt);
+    if(rnd()<0.30+0.40*rt){
+      // reads the taker — and, like the attack-side keeper, only sometimes reads the STRIKE
+      // (curve/chip) too: otherwise he covers the raw aim and a curled ball bends away from him
+      const readsStrike=aiShot.rawTx==null||rnd()<0.35+0.30*rt;
+      const bx=readsStrike?aiShot.tx:aiShot.rawTx, by=readsStrike?aiShot.ty:aiShot.rawTy;
+      gx=bx+(rnd()*2-1)*(0.44-0.30*rt);
+      gy=by+(rnd()*2-1)*(0.36-0.22*rt);
     }else{
-      gx=(Math.random()<.5?-1:1)*(0.35+Math.random()*0.6);
-      gy=0.12+Math.random()*0.72;
+      gx=(rnd()<.5?-1:1)*(0.35+rnd()*0.6);
+      gy=0.12+rnd()*0.72;
     }
     gx=Math.max(-1.15,Math.min(1.15,gx));gy=Math.max(0.02,Math.min(1.05,gy));
     dive={gx,gy};
@@ -897,7 +972,7 @@
     else if(ty>1.0||ax>1.0){r='MISS';sfxMiss();}
     else if(inBand(ax)||inBand(ty)){
       const post=inBand(ax);
-      if(Math.random()<0.75){r='GOAL';woodHit=post?'post-in':'bar-in';oppScore++;sfxWoodwork();sfxGoal();ripple(goalPt(aiShot.tx,Math.min(1,ty)));}
+      if(rnd()<0.75){r='GOAL';woodHit=post?'post-in':'bar-in';oppScore++;sfxWoodwork();sfxGoal();ripple(goalPt(aiShot.tx,Math.min(1,ty)));}
       else{r='MISS';woodHit=post?'post':'bar';sfxWoodwork();}
     }
     else{
@@ -921,8 +996,13 @@
     if(screen==='shootout'){fitCanvas(cv,W,H);fitCanvas(mv,MW,MH);draw();drawMeter();}requestAnimationFrame(loop);}
   function update(dt){
     if(screen==='shootout')dt*=skipping?40:playSpeed;   // spectator speed control; SKIP crushes the whole match into a moment
-    if(phase==='a_prep'){prepT+=dt;if(prepT>=A_PREP){chooseYourShot(cur||stats);launchAttack();}}
-    if(phase==='flight'){ball.t+=dt/ball.dur;keeper.t=Math.min(1,keeper.t+dt/(keeper.diveDur||KEEPER_DIVE));if(ball.t>=1){ball.t=1;resolveAttack();}}
+    if(phase==='a_prep'){prepT+=dt;if(prepT>=A_PREP){Object.assign(shot,chooseYourShot(cur||{p:stats.pow,tec:stats.tec}));launchAttack();}}
+    if(phase==='flight'){ball.t+=dt/ball.dur;keeper.t=Math.min(1,keeper.t+dt/(keeper.diveDur||KEEPER_DIVE));
+      if(ball.t>=1){ball.t=1;
+        // pin the dive progress to the analytic value at arrival so the outcome is exactly
+        // frame-rate independent — a must for seeded challenge matches to replay identically
+        keeper.t=Math.min(1,ball.dur/(keeper.diveDur||KEEPER_DIVE));
+        resolveAttack();}}
     if(phase==='d_cue'){
       cueT+=dt;
       if(keeper.committed) keeper.t=Math.min(1,keeper.t+dt/(keeper.diveDur||KEEPER_DIVE));
@@ -933,7 +1013,10 @@
       cueT+=dt;
       if(!keeper.committed&&cueT>=diveAt)keeperAutoDive();   // a slow keeper sets off after the ball is already away
       aiBall.t+=dt/aiBall.dur;if(keeper.committed)keeper.t=Math.min(1,keeper.t+dt/(keeper.diveDur||KEEPER_DIVE));
-      if(aiBall.t>=1){aiBall.t=1;resolveDefend();}}
+      if(aiBall.t>=1){aiBall.t=1;
+        // same frame-rate pinning as the attack side: dive progress from the scheduled times
+        if(keeper.committed)keeper.t=Math.max(0,Math.min(1,((launchAt+aiBall.dur)-diveAt)/(keeper.diveDur||KEEPER_DIVE)));
+        resolveDefend();}}
     if(phase==='result'||phase==='d_result'){resultTimer+=dt;
       if(screen==='shootout'&&resultTimer>=RESULT_HOLD)advanceEvent();}
     if(shake>0)shake=Math.max(0,shake-dt*3);if(flash>0)flash=Math.max(0,flash-dt*2.4);
@@ -1210,10 +1293,11 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     },500);}
   }
   const SCR={build:el('buildScreen'),stage:el('stage'),strip:el('shooterStrip'),summary:el('summaryScreen'),
-    group:el('groupScreen'),bracket:el('bracketScreen'),champion:el('champScreen'),eliminated:el('elimScreen')};
+    group:el('groupScreen'),bracket:el('bracketScreen'),champion:el('champScreen'),eliminated:el('elimScreen'),
+    chlink:el('chLinkScreen')};
   const show=(n,on)=>n.classList.toggle('hide',!on);
   function setScreen(s){screen=s;
-    show(SCR.build,s==='build');
+    show(SCR.build,s==='build');show(SCR.chlink,s==='chlink');
     show(SCR.stage,s==='shootout');show(SCR.strip,s==='shootout');
     show(el('autoCtrls'),s==='shootout');
     SCR.summary.style.display=(s==='summary')?'block':'none';
@@ -1265,6 +1349,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     if(chosenKeeper){gk.className='slot gk';gk.innerHTML=`<div class="si">GK · ${chosenKeeper.code} ${chosenKeeper.year}</div><div class="sn">${chosenKeeper.keeper.n}</div><div class="sc">RATING ${chosenKeeper.keeper.rating}</div>`;}
     else{gk.className='slot gk empty';gk.innerHTML=`<div class="si">GK</div><div class="sn" style="opacity:.4">—</div>`;}
     const done=lineup.length>=5&&chosenKeeper&&chosenFlag;
+    if(done)el('startBtn').textContent=gameMode==='chCreate'?'🔗 GET CHALLENGE LINK':gameMode==='chAccept'?'▶ PLAY THE MATCH':'▶ ENTER THE TOURNAMENT';
     show(el('startBtn'),done);el('rollBtn').classList.toggle('hide',done);}
   // read-only 10-notch stat meter: label · filled track · value
   function statBar(label,val,cls){const v=Math.max(1,Math.min(10,Math.round(+val||0)));
@@ -1759,10 +1844,12 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   // ===== SHOOTOUT (live match engine — reused for every live game) =====
   function startEvent(){const idx=(round-1)%5;
     if(half===0){subMode='attack';cur=lineup[idx].player;stats.pow=cur.p;stats.tec=cur.tec;oppKeeper=opponent.keeper;updateStrip();beginKick();}
-    else{subMode='defend';aiTaker=(opponent.takers||[])[idx];if(!aiTaker){advanceEvent();return;}aiShot=chooseAIShot(aiTaker);dive=null;aiBall=null;result=null;keeper=mkKeeper();keeper.r=keeperRadius(chosenKeeper.keeper);keeper.rating=chosenKeeper.keeper.rating||7;cueT=0;cueDelay=0.55+Math.random()*0.65;
+    else{subMode='defend';aiTaker=(opponent.takers||[])[idx];if(!aiTaker){advanceEvent();return;}
+      aiShot=challenge?chooseChallengeShot(aiTaker):chooseAIShot(aiTaker);
+      dive=null;aiBall=null;result=null;keeper=mkKeeper();keeper.r=keeperRadius(chosenKeeper.keeper);keeper.rating=chosenKeeper.keeper.rating||7;cueT=0;cueDelay=0.55+rnd()*0.65;
       // sharper keepers set off sooner after the cue; sluggish ones can still be mid-air too late
       const krt=norm((chosenKeeper.keeper.rating||7));
-      diveAt=cueDelay+0.02+(1-krt)*0.22+Math.random()*0.10;
+      diveAt=cueDelay+0.02+(1-krt)*0.22+rnd()*0.10;
       launchAt=cueDelay+0.22;
       phase='d_cue';updateStrip();}
   }
@@ -1783,23 +1870,36 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   }
   function updateStrip(){const sd=round>5;const rd=sd?('SUDDEN DEATH · R'+round):('ROUND '+round+' / 5');
     const youTeam=(tournament&&tournament.you)||chosenFlag||chosenKeeper||lineup[0]||{code:'',col:['#000','#000','#000']};
+    // watching someone else's challenge result: label the sides by squad, not YOU/OPP
+    const watching=challenge&&challenge.watch;
+    const youLbl=watching?youTeam.code:'YOU';
     let badge,who,where,flag,flagCode;
-    if(half===0){badge='<span class="badge atk">YOU ATTACK</span>';who=cur.n;where=lineup[(round-1)%5].code+" "+lineup[(round-1)%5].year;flag=lineup[(round-1)%5].col;flagCode=lineup[(round-1)%5].code;}
-    else{badge='<span class="badge def">YOU DEFEND</span>';who=aiTaker.n;where=opponent.code+" "+opponent.year+" — vs your "+chosenKeeper.keeper.n;flag=opponent.col;flagCode=opponent.code;}
+    if(half===0){badge=`<span class="badge atk">${youLbl} ATTACK</span>`;who=cur.n;where=lineup[(round-1)%5].code+" "+lineup[(round-1)%5].year;flag=lineup[(round-1)%5].col;flagCode=lineup[(round-1)%5].code;}
+    else{badge=`<span class="badge def">${youLbl} DEFEND</span>`;who=aiTaker.n;where=opponent.code+" "+opponent.year+" — vs "+(watching?'':'your ')+chosenKeeper.keeper.n;flag=opponent.col;flagCode=opponent.code;}
     el('shooterStrip').innerHTML=`<div class="strip"><span class="flag" style="${flagStyle(flagCode,flag)}"></span>
       <div><div class="now">${badge}</div><div class="nm">${who}</div><div class="where">${where}</div></div>
       <div class="ss"><div class="line"><span class="miniflag" style="${flagStyle(youTeam.code,youTeam.col)}"></span><b>${yourScore}</b> – ${oppScore}<span class="miniflag" style="${flagStyle(opponent.code,opponent.col)}"></span></div><div class="rd">${rd}</div></div></div>`;}
   function showSummary(){skipping=false;setScreen('summary');
-    el('vsLine').textContent='YOU vs '+opponent.code+" '"+String(opponent.year).slice(2);
-    el('sumScore').textContent=yourScore+' – '+oppScore;
     const youWon=yourScore>oppScore;
-    const v=el('verdict');if(youWon){v.textContent='YOU WIN';v.className='verdict win';}else{v.textContent='YOU LOSE';v.className='verdict lose';}
+    const watching=challenge&&challenge.watch;
+    const yourLbl=challenge?teamLbl(challenge.B.flag):'YOU';
+    el('vsLine').textContent=(watching?yourLbl:'YOU')+' vs '+opponent.code+" '"+String(opponent.year).slice(2);
+    el('sumScore').textContent=yourScore+' – '+oppScore;
+    const v=el('verdict');
+    if(watching){const w=youWon?challenge.B.flag:challenge.A.flag;v.textContent=teamLbl(w)+' WINS';v.className='verdict '+(youWon?'win':'lose');}
+    else if(youWon){v.textContent='YOU WIN';v.className='verdict win';}
+    else{v.textContent='YOU LOSE';v.className='verdict lose';}
+    const sideYou=watching?challenge.B.flag.code:'YOU', sideOpp=challenge?challenge.A.flag.code:'OPP';
     const list=el('reslist');list.innerHTML='';const rounds=Math.max(atkRes.length,defRes.length);
     for(let i=0;i<rounds;i++){const a=atkRes[i],d=defRes[i];const oppOut=d?(d.r==='GOAL'?'SCORED':d.r==='SAVE'?'SAVED':'MISSED'):'';
       const row=document.createElement('div');row.className='resrow';
       row.innerHTML=`<span class="rl">${i+1<=5?('R'+(i+1)):('SD'+(i-4))}</span>
-        <span class="seg"><span class="pn"><span class="side">YOU</span>${a?a.n:'—'}</span>${a?`<span class="tagr ${a.r}">${a.r}</span>`:''}</span>
-        <span class="seg"><span class="pn"><span class="side">OPP</span>${d?d.n:'—'}</span>${d?`<span class="tagr ${oppOut}">${oppOut}</span>`:''}</span>`;list.appendChild(row);}
+        <span class="seg"><span class="pn"><span class="side">${sideYou}</span>${a?a.n:'—'}</span>${a?`<span class="tagr ${a.r}">${a.r}</span>`:''}</span>
+        <span class="seg"><span class="pn"><span class="side">${sideOpp}</span>${d?d.n:'—'}</span>${d?`<span class="tagr ${oppOut}">${oppOut}</span>`:''}</span>`;list.appendChild(row);}
+    // friend match: no tournament to route back into — offer the result link instead
+    el('contBtn').style.display=challenge?'none':'';
+    el('chShareRow').classList.toggle('hide',!challenge);
+    if(challenge){stopAmbient();rnd=Math.random;track('challenge-'+(watching?'watched':(youWon?'won':'lost')));return;}
     // record into run history for end screens (knockout matches only, or all — keep all)
     atkRes.forEach(k=>{if(k.r==='GOAL'){tournament.scorers[k.n]=(tournament.scorers[k.n]||0)+1;}});
     tournament.run.push({
@@ -2116,25 +2216,84 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     });
   }
 
+  // ===== CHALLENGE A FRIEND — squad-in-a-link, no backend =====
+  // A challenge link carries the challenger's squad + a seed (?c=). The friend drafts a squad and
+  // the match runs on a seeded RNG, so the result link (?m=, both squads + seed) replays the exact
+  // same shootout for everyone. Stats are embedded in the link, so old links survive CSV re-ratings.
+  const colFor=(code,year)=>SQUAD_COLORS[code+year]||["#888","#ccc","#444"];
+  const chEnc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const chDec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+  function packSquad(){return{f:[chosenFlag.code,chosenFlag.year],
+    k:[chosenKeeper.code,chosenKeeper.year,chosenKeeper.keeper.n,chosenKeeper.keeper.rating],
+    t:lineup.map(d=>[d.code,d.year,d.player.n,d.player.p,d.player.tec])};}
+  function unpackSquad(q){return{
+    flag:{code:q.f[0],year:+q.f[1],col:colFor(q.f[0],+q.f[1])},
+    keeper:{code:q.k[0],year:+q.k[1],col:colFor(q.k[0],+q.k[1]),keeper:{n:q.k[2],rating:+q.k[3]}},
+    lineup:q.t.map(a=>({code:a[0],year:+a[1],col:colFor(a[0],+a[1]),player:{n:a[2],p:+a[3],tec:+a[4]}}))};}
+  const teamLbl=f=>f.code+" '"+String(f.year).slice(2);
+  function buildChallengeLink(){
+    const seed=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+    return location.origin+location.pathname+'?c='+chEnc({v:1,s:seed,q:packSquad()});
+  }
+  function buildResultLink(){
+    return location.origin+location.pathname+'?m='+chEnc({v:1,s:challenge.seed,a:challenge.packA,b:challenge.packB});
+  }
+  // A = challenger (plays the "opponent" role), B = the challenged side. watch = spectator replay.
+  function playChallengeMatch(packA,packB,seed,watch){
+    const A=unpackSquad(packA),B=unpackSquad(packB);
+    challenge={A,B,packA,packB,seed,watch:!!watch};
+    // seed from the match identity — packed squads are canonical, so every device deals the same cards
+    rnd=mulberry32(xmur3('roll5|'+seed+'|'+JSON.stringify(packA)+'|'+JSON.stringify(packB))());
+    tournament=null;
+    lineup=B.lineup;chosenKeeper=B.keeper;chosenFlag=B.flag;
+    opponent={code:A.flag.code,year:A.flag.year,col:A.flag.col,takers:A.lineup.map(d=>d.player),keeper:A.keeper.keeper};
+    round=1;half=0;yourScore=0;oppScore=0;atkRes=[];defRes=[];
+    setScreen('shootout');updateScorebox();startEvent();
+  }
+  function copyText(t,btn){
+    const done=()=>{if(btn){const old=btn.textContent;btn.textContent='✓ COPIED';setTimeout(()=>btn.textContent=old,1400);}};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>{fallbackCopy(t);done();});}
+    else{fallbackCopy(t);done();}
+  }
+  function fallbackCopy(t){const i=document.createElement('textarea');i.value=t;i.style.position='fixed';i.style.opacity='0';
+    document.body.appendChild(i);i.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(i);}
+  function navShare(url,btn){
+    if(navigator.share){navigator.share({title:'ROLL 5 — penalty challenge',url}).catch(()=>{});}
+    else copyText(url,btn);
+  }
+  el('chCopyBtn').onclick=()=>{track('challenge-share');copyText(el('chLinkInput').value,el('chCopyBtn'));};
+  el('chShareBtn').onclick=()=>{track('challenge-share');navShare(el('chLinkInput').value,el('chShareBtn'));};
+  el('chLinkInput').onclick=e=>e.target.select();
+  el('chBackHome').onclick=()=>goHome();
+  el('chCopyRes').onclick=()=>{track('challenge-result-share');copyText(buildResultLink(),el('chCopyRes'));};
+  el('chShareRes').onclick=()=>{track('challenge-result-share');navShare(buildResultLink(),el('chShareRes'));};
+  el('chHomeBtn').onclick=()=>{location.href=location.pathname;};   // full reset, clears the ?c/?m params
+
   // entry point from build screen
-  function startShootout(){ startTournament(); }
+  function startShootout(){
+    if(gameMode==='chCreate'){el('chLinkInput').value=buildChallengeLink();track('challenge-create');setScreen('chlink');return;}
+    if(gameMode==='chAccept'&&pendingChallenge){track('challenge-accept');playChallengeMatch(pendingChallenge.q,packSquad(),pendingChallenge.s,false);return;}
+    startTournament();
+  }
 
   // ===== AUTOPLAY CONTROLS =====
   el('spdBtn').onclick=()=>{playSpeed=playSpeed===1?2:1;el('spdBtn').textContent='▶ '+playSpeed+'×';};
   el('skipBtn').onclick=()=>{if(screen==='shootout')skipping=true;};
 
   // ===== HOME / LANDING =====
-  function enterGame(){
-    track('enter');
+  function enterGame(mode){
+    gameMode=(mode==='chCreate'||mode==='chAccept')?mode:'tournament';
+    track('enter'+(gameMode==='tournament'?'':'-'+gameMode));
     el('homeScreen').classList.add('hide');
     el('appHeader').classList.remove('hide');
     setScreen('build');
   }
   function goHome(){
     if(screen==='shootout')return;
+    challenge=null;rnd=Math.random;gameMode='tournament';
     resetToBuild();
     el('appHeader').classList.add('hide');
-    show(SCR.build,false);show(SCR.stage,false);show(SCR.strip,false);
+    show(SCR.build,false);show(SCR.stage,false);show(SCR.strip,false);show(SCR.chlink,false);
     SCR.summary.style.display='none';SCR.group.style.display='none';SCR.bracket.style.display='none';
     SCR.champion.style.display='none';SCR.eliminated.style.display='none';
     el('homeScreen').classList.remove('hide');
@@ -2239,7 +2398,27 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     hbFlash(`${(sa>sb?A:B).code} WIN ${Math.max(sa,sb)}–${Math.min(sa,sb)}!`,'var(--green)');
   }
   function hbStart(){if(SQUADS.length<2)return;reduce?hbStatic():hbMatch();}
-  el('homePlay').onclick=enterGame;
+  // incoming challenge (?c=) or result replay (?m=) — parsed before the buttons get wired
+  try{
+    const sp=new URLSearchParams(location.search);
+    if(sp.get('c')){const p=chDec(sp.get('c'));if(p&&p.v===1&&p.q&&p.q.f&&p.q.k&&Array.isArray(p.q.t)&&p.q.t.length===5)pendingChallenge=p;}
+    else if(sp.get('m')){const p=chDec(sp.get('m'));if(p&&p.v===1&&p.a&&p.b&&p.a.t&&p.b.t)pendingWatch=p;}
+  }catch(e){/* malformed link — fall back to the normal landing page */}
+  if(pendingChallenge){const q=pendingChallenge.q;
+    el('chBanner').classList.remove('hide');
+    el('chBanner').innerHTML=`<span class="flag" style="${flagStyle(q.f[0],colFor(q.f[0],+q.f[1]))}"></span>
+      <span>⚔ <b>CHALLENGE RECEIVED</b> — <b>${q.f[0]} '${String(q.f[1]).slice(2)}</b> sent you their squad. Draft yours and settle it on the spot.</span>`;
+  }else if(pendingWatch){
+    el('chBanner').classList.remove('hide');
+    el('chBanner').innerHTML=`<span>⚔ <b>CHALLENGE RESULT</b> — <b>${pendingWatch.a.f[0]} '${String(pendingWatch.a.f[1]).slice(2)}</b> vs <b>${pendingWatch.b.f[0]} '${String(pendingWatch.b.f[1]).slice(2)}</b>. Watch how the shootout went down.</span>`;
+  }
+  el('homePlay').onclick=()=>{
+    if(pendingWatch){track('challenge-watch');
+      el('homeScreen').classList.add('hide');el('appHeader').classList.remove('hide');
+      playChallengeMatch(pendingWatch.a,pendingWatch.b,pendingWatch.s,true);return;}
+    enterGame(pendingChallenge?'chAccept':'tournament');
+  };
+  el('homeChallenge').onclick=()=>enterGame('chCreate');
 
   renderProg();renderDraft();setScreen('build');
   el('appHeader').classList.add('hide');SCR.build.classList.add('hide');
@@ -2248,7 +2427,9 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   loadSquadsFromCSV().then(()=>{
     updateRollBtn();
     updateHomeStats();hbStart();
-    el('homePlay').disabled=false;el('homePlay').textContent='PLAY NOW →';
+    el('homePlay').disabled=false;
+    el('homePlay').textContent=pendingWatch?'WATCH THE MATCH →':pendingChallenge?'ACCEPT CHALLENGE →':'PLAY NOW →';
+    el('homeChallenge').disabled=false;
   }).catch(()=>{ el('rollBtn').textContent='⚠ FAILED TO LOAD players-template.csv'; el('homePlay').textContent='⚠ FAILED TO LOAD DATA'; });
 })();
 </script>
