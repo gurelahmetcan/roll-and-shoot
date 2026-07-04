@@ -202,8 +202,12 @@
   .endcard .champteam .flag{width:48px;height:48px;}
   .endcard .champteam .nm{font-family:Impact,sans-serif;font-size:26px;}
   .endcard .champteam .yr{font-family:Impact,sans-serif;font-size:26px;color:var(--pink);}
+  .endcols{display:flex;gap:24px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:800px;margin:0 auto 18px;}
+  .endcols .champsquad,.endcols .endroad{flex:1 1 300px;max-width:390px;margin:0;}
+  .endroad{display:flex;flex-direction:column;gap:6px;text-align:left;}
+  .endroad .reslist{margin:0;max-width:none;}
   .champsquad{display:flex;flex-direction:column;gap:6px;max-width:520px;margin:0 auto 18px;text-align:left;}
-  .champsquad .sqhead{font-family:Impact,sans-serif;font-size:12px;letter-spacing:2px;opacity:.55;margin-bottom:2px;}
+  .sqhead{font-family:Impact,sans-serif;font-size:12px;letter-spacing:2px;opacity:.55;margin-bottom:2px;}
   .champsquad .psq{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;border:3px solid var(--ink);background:#fff;padding:7px 12px;}
   .champsquad .psq .flag{width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);}
   .champsquad .psq .pn{font-family:Impact,sans-serif;font-size:15px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;}
@@ -259,6 +263,42 @@
     padding-top:18px;border-top:3px dashed var(--paper);opacity:.9;}
   .home-stats b{color:var(--yellow);font-size:20px;}
   .home-stats .dot{color:var(--pink);margin:0 8px;}
+  .home-stats .contest{font-family:"Helvetica Neue",Arial,sans-serif;font-size:13px;letter-spacing:.5px;text-transform:none;
+    color:var(--paper);opacity:.6;text-decoration:underline;cursor:pointer;}
+  .home-stats .contest:hover{opacity:1;color:var(--yellow);}
+  .home-foot{text-align:center;margin-top:26px;}
+  .home-foot a{display:inline-block;font-family:Impact,sans-serif;letter-spacing:1px;font-size:15px;text-decoration:none;
+    color:var(--ink);background:var(--paper);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--yellow);padding:10px 22px;}
+  .home-foot a:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--yellow);}
+  /* ===== CONTEST-A-RATING MODAL ===== */
+  #contestOverlay{position:fixed;inset:0;z-index:1200;background:rgba(10,8,6,.8);display:flex;align-items:center;justify-content:center;padding:16px;}
+  #contestOverlay.hide{display:none;}
+  .contestCard{background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--pink);
+    width:100%;max-width:480px;max-height:92vh;overflow:auto;padding:22px 24px;}
+  .contestCard .chead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px;}
+  .contestCard h3{font-family:Impact,sans-serif;text-transform:uppercase;letter-spacing:1px;font-size:24px;margin:0;}
+  .contestCard .cx{border:3px solid var(--ink);background:#fff;font-size:18px;line-height:1;width:34px;height:34px;cursor:pointer;font-weight:700;}
+  .contestCard .cx:hover{background:var(--pink);color:#fff;}
+  .contestCard .csub{font-size:13px;opacity:.7;margin:0 0 16px;}
+  .contestCard label{display:block;font-family:Impact,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin:12px 0 5px;}
+  .contestCard input,.contestCard textarea{width:100%;box-sizing:border-box;border:3px solid var(--ink);background:#fff;color:var(--ink);
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:15px;padding:9px 11px;outline:none;}
+  .contestCard input:focus,.contestCard textarea:focus{box-shadow:3px 3px 0 var(--yellow);}
+  .contestCard textarea{min-height:90px;resize:vertical;}
+  .contestCard .crow{display:flex;gap:14px;}
+  .contestCard .crow>div{flex:1;}
+  .contestCard .cfoot{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:20px;padding-top:16px;border-top:3px solid var(--ink);}
+  .contestCard .ccancel{background:none;border:none;font-family:Impact,sans-serif;font-size:15px;letter-spacing:1px;cursor:pointer;color:var(--ink);opacity:.65;}
+  .contestCard .ccancel:hover{opacity:1;}
+  .contestCard .csubmit{font-family:Impact,sans-serif;font-size:17px;letter-spacing:1px;background:var(--pink);color:#fff;
+    border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:10px 26px;cursor:pointer;}
+  .contestCard .csubmit:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink);}
+  .contestCard .cerr{color:var(--pink);font-size:13px;font-weight:700;margin-right:auto;display:none;}
+  #contestDone{padding:26px 0 10px;text-align:center;}
+  #contestDone.hide{display:none;}
+  .cdone-check{font-size:64px;line-height:1;color:var(--green);font-weight:700;}
+  .cdone-msg{font-size:15px;margin:14px 0 18px;opacity:.8;}
+  .contestCard .csubmit:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:5px 5px 0 var(--ink);}
   /* ambient penalty-shootout scoreboard on the landing page */
   .home-board{max-width:560px;margin:30px auto 26px;border:4px solid var(--ink);background:#100d0a;
     box-shadow:8px 8px 0 var(--blue);padding:14px 18px 10px;}
@@ -316,7 +356,42 @@
     <div class="home-stats" id="homeStats">
       <span><b id="statTeams">—</b> national teams</span><span class="dot">·</span>
       <span><b id="statSquads">—</b> squads</span><span class="dot">·</span>
-      <span><b id="statPlayers">—</b> players</span>
+      <span><b id="statPlayers">—</b> players</span><span class="dot">·</span>
+      <a class="contest" id="contestLink">Disagree with a rating?</a>
+    </div>
+    <div class="home-foot">
+      <a id="contactBtn" href="mailto:nightjokedev@gmail.com?subject=ROLL%205%20%E2%80%94%20Contact">✉ CONTACT US</a>
+    </div>
+  </div>
+
+  <div id="contestOverlay" class="hide">
+    <div class="contestCard">
+      <div class="chead"><h3>Contest a rating</h3><button class="cx" id="contestClose" aria-label="Close">✕</button></div>
+      <div id="contestDone" class="hide">
+        <div class="cdone-check">✓</div>
+        <p class="cdone-msg">Received! We'll review and update if it makes sense.</p>
+        <div style="text-align:center"><button class="ccancel" id="contestDoneClose">CLOSE</button></div>
+      </div>
+      <div id="contestFormWrap">
+      <p class="csub">Think a player's stats are off? Fill this in and we'll take a look.</p>
+      <label for="cPlayer">Player</label>
+      <input id="cPlayer" placeholder="e.g. Ronaldinho" maxlength="60">
+      <div class="crow">
+        <div><label for="cTeam">National team</label><input id="cTeam" placeholder="e.g. Brazil" maxlength="40"></div>
+        <div><label for="cYear">World Cup year</label><input id="cYear" placeholder="e.g. 2002" inputmode="numeric" maxlength="4"></div>
+      </div>
+      <div class="crow">
+        <div><label for="cPow">Suggested power (1–10)</label><input id="cPow" placeholder="7" inputmode="numeric" maxlength="2"></div>
+        <div><label for="cTec">Suggested technique (1–10)</label><input id="cTec" placeholder="8" inputmode="numeric" maxlength="2"></div>
+      </div>
+      <label for="cReason">Reason</label>
+      <textarea id="cReason" placeholder="Explain why this rating makes more sense…" maxlength="600"></textarea>
+      <div class="cfoot">
+        <span class="cerr" id="cErr">Add the player and a reason first.</span>
+        <button class="ccancel" id="contestCancel">CANCEL</button>
+        <button class="csubmit" id="contestSubmit">SUBMIT</button>
+      </div>
+      </div>
     </div>
   </div>
 
@@ -384,8 +459,10 @@
       <div class="big">CHAMPIONS</div>
       <div class="sub">You won the whole thing.</div>
       <div class="champteam" id="champTeam"></div>
-      <div class="champsquad" id="champSquad"></div>
-      <div class="reslist" id="champRun" style="margin-bottom:18px"></div>
+      <div class="endcols">
+        <div class="champsquad" id="champSquad"></div>
+        <div class="endroad"><div class="sqhead">THE ROAD</div><div class="reslist" id="champRun"></div></div>
+      </div>
       <div id="champTopScorer"></div>
       <div class="shareRow">
         <button class="sharebtn img" id="champShareImg">📸 SHARE IMAGE</button>
@@ -400,8 +477,10 @@
       <div class="trophy">💥</div>
       <div class="big" style="color:var(--pink);text-shadow:3px 3px 0 var(--ink),6px 6px 0 var(--blue)">ELIMINATED</div>
       <div class="sub" id="elimSub">Knocked out.</div>
-      <div class="champsquad" id="elimSquad"></div>
-      <div class="reslist" id="elimRun" style="margin-bottom:18px"></div>
+      <div class="endcols">
+        <div class="champsquad" id="elimSquad"></div>
+        <div class="endroad"><div class="sqhead">THE ROAD</div><div class="reslist" id="elimRun"></div></div>
+      </div>
       <div id="elimTopScorer"></div>
       <div class="shareRow">
         <button class="sharebtn img" id="elimShareImg">📸 SHARE IMAGE</button>
@@ -623,9 +702,11 @@
   let keeper=mkKeeper();let ball=null,result=null,resText='',resCol='#ffc42e',shake=0,flash=0,resultTimer=0;const nets=[];
   let woodHit=null;   // 'bar' | 'post' (bounced out) | 'bar-in' | 'post-in' (deflected in) when the frame was hit
   const KEEPER_DIVE_MIN_CY=KEEPER_REST_Y-58;   // highest the dive centre may rise — a jump, feet stay near the ground
-  // keeper difficulty by tournament stage: guess chance, extra reach padding (px), dive-speed factor
-  const STAGE_K={group:{g:.38,pad:0,spd:1},r16:{g:.46,pad:2,spd:.95},qf:{g:.52,pad:4,spd:.9},sf:{g:.58,pad:7,spd:.84},final:{g:.65,pad:10,spd:.78}};
-  const stageK=()=>STAGE_K[(typeof tournament!=='undefined'&&tournament&&tournament.stage)||'']||{g:.4,pad:0,spd:1};
+  // keeper difficulty by tournament stage: guess chance, extra reach padding (px), dive-speed factor,
+  // read = chance the keeper reads the strike (curve/chip) and covers where the ball will END UP, not where you aimed
+  // shot = AI shot flight-time factor when YOU defend — shots get quicker deeper in the tournament
+  const STAGE_K={group:{g:.38,pad:0,spd:1,read:.35,shot:1},r16:{g:.46,pad:2,spd:.95,read:.45,shot:.96},qf:{g:.52,pad:4,spd:.9,read:.55,shot:.92},sf:{g:.58,pad:7,spd:.84,read:.65,shot:.87},final:{g:.65,pad:10,spd:.78,read:.75,shot:.82}};
+  const stageK=()=>STAGE_K[(typeof tournament!=='undefined'&&tournament&&tournament.stage)||'']||{g:.4,pad:0,spd:1,read:.35,shot:1};
   function mkKeeper(){return{t:0,committed:false,sx:490,sy:KEEPER_REST_Y,cx:490,cy:KEEPER_REST_Y,r:70,rating:7};}
   // catch radius from keeper stats — kept only for the debug-circle overlay now; real saves use pixel-perfect below
   const KEEPER_R={1:32,2:36,3:38,4:40,5:42,6:44,7:46,8:48,9:50,10:52};
@@ -733,7 +814,12 @@
     const ok=oppKeeper||{rating:7};
     // keeper guesses near your AIM more often (and tighter) the deeper the tournament goes
     const sk=stageK();let kgx,kgy;
-    if(Math.random()<sk.g){kgx=shot.aimX+(Math.random()*2-1)*0.34*sk.spd;kgy=shot.aimY+(Math.random()*2-1)*0.26*sk.spd;}
+    if(Math.random()<sk.g){
+      // sometimes he reads the strike itself — curve and chip included — and covers the true landing spot
+      const readsStrike=Math.random()<sk.read;
+      const gx=readsStrike?Math.max(-1,Math.min(1,shot.aimX+shot.curve)):shot.aimX;
+      const gy=readsStrike?Math.max(0,Math.min(1.05,shot.aimY+0.32*shot.strikeY)):shot.aimY;
+      kgx=gx+(Math.random()*2-1)*0.34*sk.spd;kgy=gy+(Math.random()*2-1)*0.26*sk.spd;}
     else{kgx=(Math.random()*2-1)*0.9;kgy=0.12+Math.random()*0.72;}
     kgx=Math.max(-1,Math.min(1,kgx));kgy=Math.max(0.05,Math.min(1,kgy));
     keeper=mkKeeper();keeper.committed=true;keeper.t=0;keeper.r=keeperRadius(ok);keeper.rating=ok.rating||7;
@@ -788,7 +874,9 @@
     return{tx,ty};
   }
   function launchAIShot(){const tt=goalPt(aiShot.tx,Math.max(0.02,Math.min(1.12,aiShot.ty)));
-    aiBall={t:0,dur:0.6,fromX:SPOT.x,fromY:SPOT.y,toX:tt.x,toY:tt.y,pace:0.85};phase='d_flight';sfxBallKick();}
+    // flight time scales with the taker's Power and shrinks deeper in the tournament — strong takers must be anticipated, not reacted to
+    const dur=Math.max(0.34,(0.72-0.032*(aiTaker&&aiTaker.p||6))*(stageK().shot||1));
+    aiBall={t:0,dur,fromX:SPOT.x,fromY:SPOT.y,toX:tt.x,toY:tt.y,pace:0.85};phase='d_flight';sfxBallKick();}
   let lastDiveAt=-1;const DIVE_COOLDOWN=0.9;   // seconds — a keeper commits to his dive, no spam-jumping
   function setDive(evt){
     const now=performance.now()/1000;
@@ -1205,12 +1293,31 @@
     if(phase==='result'&&resultTimer<0.25)return;lock();});
   mv.addEventListener('pointermove',e=>{if(phase==='curve'){const o=meterContactOffset(e);curveHoverX=o.x;curveHoverY=o.y;}});
   mv.addEventListener('pointerleave',()=>{curveHoverX=null;curveHoverY=null;});
-  addEventListener('keydown',e=>{if(e.code!=='Space')return;e.preventDefault();
+  addEventListener('keydown',e=>{if(e.code!=='Space')return;
+    // let Space type normally inside form fields (e.g. the contest-a-rating modal)
+    const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    e.preventDefault();
     if(screen==='shootout'&&subMode==='defend'){if(phase==='d_result'&&resultTimer>=0.25)advanceEvent();return;}
     if((screen==='practice'||screen==='shootout')){if(phase==='result'&&resultTimer<0.25)return;lock();}});
 
   // ===== SCREENS =====
   const el=id=>document.getElementById(id);
+
+  // ===== ANALYTICS — GoatCounter events (funnel: enter → draft-complete → … → champion/eliminated-*) =====
+  // count.js already ignores localhost; this guard also keeps the retry queue quiet during dev.
+  const TRACK_OFF=/^(localhost|127\.|192\.168\.|\[::1\])/.test(location.hostname);
+  const _tq=[];let _tqTimer=null;
+  function track(name){
+    if(TRACK_OFF)return;
+    const gc=window.goatcounter;
+    if(gc&&gc.count){gc.count({path:'roll5/'+name,event:true});return;}
+    _tq.push(name); // count.js not loaded yet — retry for a while, then give up
+    if(!_tqTimer){let tries=0;_tqTimer=setInterval(()=>{
+      const g=window.goatcounter;
+      if(g&&g.count){while(_tq.length)g.count({path:'roll5/'+_tq.shift(),event:true});clearInterval(_tqTimer);_tqTimer=null;}
+      else if(++tries>20){_tq.length=0;clearInterval(_tqTimer);_tqTimer=null;}
+    },500);}
+  }
   const SCR={build:el('buildScreen'),practice:el('practicePanel'),stage:el('stage'),strip:el('shooterStrip'),summary:el('summaryScreen'),
     group:el('groupScreen'),bracket:el('bracketScreen'),champion:el('champScreen'),eliminated:el('elimScreen')};
   const show=(n,on)=>n.classList.toggle('hide',!on);
@@ -1377,6 +1484,7 @@
   function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
   function startTournament(){
+    track('draft-complete');
     const you=youTeam();
     const pool=shuffle(buildPool());
     // group opponents: 3 distinct teams not identical to the player's squad identity
@@ -1544,6 +1652,9 @@
     if(youRank>=2){
       const pos=['1st','2nd','3rd','4th'][youRank];
       el('elimSub').textContent='You finished '+pos+' in Group '+t.letter+' and did not qualify for the knockouts.';
+      track('eliminated-group');
+      el('elimSquad').innerHTML=pickedSquadHTML();
+      el('elimTopScorer').innerHTML=topScorerHTML();
       renderRunList(el('elimRun'));
       setScreen('eliminated');
       return;
@@ -1597,6 +1708,9 @@
     const champName=champ?(champ.code+" '"+String(champ.year).slice(2)):'—';
     const roundLabel=ROUND_NAMES[lostRound]||'the knockout stage';
     el('elimSub').textContent='Knocked out in the '+roundLabel+'. '+champName+' won the tournament.';
+    track('eliminated-'+(lostRound||'ko'));
+    el('elimSquad').innerHTML=pickedSquadHTML();
+    el('elimTopScorer').innerHTML=topScorerHTML();
     renderRunList(el('elimRun'));
     setTimeout(()=>setScreen('eliminated'),600);
   }
@@ -1717,6 +1831,7 @@
   }
   let endState=null;
   function showChampion(){
+    track('champion');
     const you=tournament.you;
     endState={type:'champion',round:null};
     el('champTeam').innerHTML=`<span class="flag" style="${flagStyle(you.code,you.col)}"></span>
@@ -1727,6 +1842,7 @@
     setScreen('champion');
   }
   function showEliminated(round){
+    track('eliminated-'+(round||'ko'));
     endState={type:'eliminated',round};
     el('elimSub').textContent='Knocked out in the '+(ROUND_NAMES[round]||'tournament')+'.';
     el('elimSquad').innerHTML=pickedSquadHTML();
@@ -1736,6 +1852,7 @@
   }
   function renderRunList(container){
     const t=tournament;container.innerHTML='';
+    if(!t.run.length){container.innerHTML='<div class="resrow" style="opacity:.5">No matches recorded.</div>';return;}
     t.run.forEach(r=>{
       const row=document.createElement('div');row.className='resrow';
       const cls=r.won?'w':'l';
@@ -1840,8 +1957,8 @@
     el('reveal').innerHTML='';el('rollBtn').classList.remove('hide');
     renderProg();renderDraft();setScreen('build');updateRollBtn();
   }
-  el('champAgain').onclick=resetToBuild;
-  el('elimAgain').onclick=resetToBuild;
+  el('champAgain').onclick=()=>{track('play-again');resetToBuild();};
+  el('elimAgain').onclick=()=>{track('play-again');resetToBuild();};
 
   // ===== SHARE CARD =====
   function loadImg(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
@@ -1866,13 +1983,17 @@
     // top scorer
     const sc=tournament.scorers;const scEntries=Object.entries(sc);scEntries.sort((a,b)=>b[1]-a[1]);
     const topScorerName=scEntries.length?scEntries[0][0]:'';const topScorerGoals=scEntries.length?scEntries[0][1]:0;
-    const rowH=78,listTop=topScorerName?830:760;
-    const W=1080,H=listTop+run.length*(rowH+12)+150,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    // two columns under the stats — your squad on the left, the road on the right (mirrors the end screen)
+    const squad=lineup.slice(0,5),gk=chosenKeeper;
+    const squadRows=squad.length+(gk?1:0);
+    const rowH=64,listTop=topScorerName?830:760;
+    const colRows=Math.max(run.length,squadRows);
+    const W=1080,H=listTop+34+colRows*(rowH+10)+150,cv=document.createElement('canvas');cv.width=W;cv.height=H;
     const ctx=cv.getContext('2d');
     const INK='#15110d',PAPER='#f0e9d6',PINK='#ff2e63',BLUE='#2b50e2',YELLOW='#ffc42e',GREEN='#3e9b4f';
     const win=endState&&endState.type==='champion';
-    // preload flags (opponents + you)
-    const codes=[you.code,...run.map(r=>r.oppCode)];const imgMap={};
+    // preload flags (opponents + you + your drafted players' squads)
+    const codes=[you.code,...run.map(r=>r.oppCode),...squad.map(d=>d.code),...(gk?[gk.code]:[])];const imgMap={};
     await Promise.all([...new Set(codes)].map(async c=>{const iso=CODE2ISO[c];const src=iso&&FLAG_SVG[iso];if(src){const im=await loadImg(src);if(im)imgMap[c]=im;}}));
     // bg + frame
     ctx.fillStyle=INK;ctx.fillRect(0,0,W,H);
@@ -1926,18 +2047,35 @@
       ctx.fillStyle=GREEN;ctx.font='700 28px Impact, sans-serif';ctx.textAlign='right';
       ctx.fillText(`${topScorerGoals} goal${topScorerGoals===1?'':'s'}`,W-M-22,tsY+tsH/2+10);
     }
-    // run list
-    let y=listTop;const fd=46;
-    run.forEach(r=>{
-      ctx.strokeStyle=r.won?'#2d3b2a':PINK;ctx.lineWidth=3;ctx.strokeRect(M,y,W-2*M,rowH);
-      ctx.fillStyle=r.won?GREEN:PINK;ctx.font='700 30px Impact, sans-serif';ctx.textAlign='left';
-      ctx.fillText(r.label,M+22,y+rowH/2+10);
-      drawFlagCircle(ctx,r.oppCode,r.oppCol,M+110,y+(rowH-fd)/2,fd,imgMap);
-      ctx.fillStyle=PAPER;ctx.font='700 34px Impact, sans-serif';
-      ctx.fillText(`${r.oppCode} '${String(r.oppYear).slice(2)}`,M+110+fd+22,y+rowH/2+12);
-      ctx.fillStyle=r.won?GREEN:PINK;ctx.font='700 38px Impact, sans-serif';ctx.textAlign='right';
-      ctx.fillText(r.score,W-M-24,y+rowH/2+13);
-      y+=rowH+12;
+    // squad + road columns
+    const colW=(W-2*M-40)/2,lx=M,rx=M+colW+40,fd=40;
+    const fitText=(txt,maxW)=>{if(ctx.measureText(txt).width<=maxW)return txt;while(txt.length>1&&ctx.measureText(txt+'…').width>maxW)txt=txt.slice(0,-1);return txt+'…';};
+    ctx.font='700 26px Impact, sans-serif';ctx.textAlign='left';ctx.fillStyle=PAPER;ctx.globalAlpha=.55;
+    ctx.fillText('YOUR SQUAD',lx,listTop);ctx.fillText('THE ROAD',rx,listTop);
+    ctx.globalAlpha=1;
+    const colTop=listTop+16;
+    // left — your drafted five + keeper
+    const squadAll=[...squad.map(d=>({flagCode:d.code,col:d.col,name:d.player.n,stat:`P${d.player.p}·T${d.player.tec}`,gk:false})),
+      ...(gk?[{flagCode:gk.code,col:gk.col,name:gk.keeper.n,stat:`GK ${gk.keeper.rating}`,gk:true}]:[])];
+    squadAll.forEach((p,i)=>{const y=colTop+i*(rowH+10);
+      ctx.strokeStyle=p.gk?YELLOW:'#2d3b2a';ctx.lineWidth=3;ctx.strokeRect(lx,y,colW,rowH);
+      drawFlagCircle(ctx,p.flagCode,p.col,lx+18,y+(rowH-fd)/2,fd,imgMap);
+      ctx.fillStyle=p.gk?YELLOW:GREEN;ctx.font='700 26px Impact, sans-serif';ctx.textAlign='right';
+      const statW=ctx.measureText(p.stat).width;
+      ctx.fillText(p.stat,lx+colW-18,y+rowH/2+9);
+      ctx.fillStyle=PAPER;ctx.font='700 30px Impact, sans-serif';ctx.textAlign='left';
+      ctx.fillText(fitText(p.name,colW-18-fd-16-statW-30-18),lx+18+fd+16,y+rowH/2+10);
+    });
+    // right — the road
+    run.forEach((r,i)=>{const y=colTop+i*(rowH+10);
+      ctx.strokeStyle=r.won?'#2d3b2a':PINK;ctx.lineWidth=3;ctx.strokeRect(rx,y,colW,rowH);
+      ctx.fillStyle=r.won?GREEN:PINK;ctx.font='700 26px Impact, sans-serif';ctx.textAlign='left';
+      ctx.fillText(r.label,rx+16,y+rowH/2+9);
+      drawFlagCircle(ctx,r.oppCode,r.oppCol,rx+82,y+(rowH-fd)/2,fd,imgMap);
+      ctx.fillStyle=PAPER;ctx.font='700 30px Impact, sans-serif';
+      ctx.fillText(`${r.oppCode} '${String(r.oppYear).slice(2)}`,rx+82+fd+16,y+rowH/2+10);
+      ctx.fillStyle=r.won?GREEN:PINK;ctx.font='700 32px Impact, sans-serif';ctx.textAlign='right';
+      ctx.fillText(r.score,rx+colW-18,y+rowH/2+11);
     });
     // footer
     ctx.fillStyle=GREEN;ctx.font='600 30px "Helvetica Neue", Arial, sans-serif';ctx.textAlign='center';
@@ -1993,10 +2131,10 @@
       else{await navigator.clipboard.writeText(txt);const o=btn.textContent;btn.textContent='✓ COPIED';setTimeout(()=>btn.textContent=o,1600);}
     }catch(e){/* user cancelled */}
   }
-  el('champShareImg').onclick=()=>doShareImage(el('champShareImg'));
-  el('elimShareImg').onclick=()=>doShareImage(el('elimShareImg'));
-  el('champShare').onclick=()=>doShare(el('champShare'));
-  el('elimShare').onclick=()=>doShare(el('elimShare'));
+  el('champShareImg').onclick=()=>{track('share-image');doShareImage(el('champShareImg'));};
+  el('elimShareImg').onclick=()=>{track('share-image');doShareImage(el('elimShareImg'));};
+  el('champShare').onclick=()=>{track('share');doShare(el('champShare'));};
+  el('elimShare').onclick=()=>{track('share');doShare(el('elimShare'));};
 
   // ===== DEBUG: jump straight to any tournament state =====
   function debugEnsureSquad(){
@@ -2074,6 +2212,7 @@
     proceedBracket();
   }
   if(el('debugToggle')){ // absent on the live site — removed at startup
+    window.__shareCard=buildShareCard; // dev-only: preview the share image from the console
     el('debugToggle').onclick=()=>el('debugPanel').classList.toggle('hide');
     document.querySelectorAll('#debugPanel .dbtn').forEach(b=>{
       b.onclick=()=>{ debugJump(b.dataset.go); el('debugPanel').classList.add('hide'); };
@@ -2090,6 +2229,7 @@
 
   // ===== HOME / LANDING =====
   function enterGame(){
+    track('enter');
     el('homeScreen').classList.add('hide');
     el('appHeader').classList.remove('hide');
     setScreen('build');
@@ -2104,6 +2244,45 @@
     el('homeScreen').classList.remove('hide');
   }
   el('homeLogo').onclick=goHome;
+
+  // ===== CONTEST A RATING — submits in the background via Formspree =====
+  const CONTEST_ENDPOINT='https://formspree.io/f/xzdlykwr';
+  function contestOpen(){el('contestOverlay').classList.remove('hide');el('cErr').style.display='none';
+    el('contestDone').classList.add('hide');el('contestFormWrap').style.display='';el('cPlayer').focus();}
+  function contestClose(){el('contestOverlay').classList.add('hide');}
+  el('contestLink').onclick=contestOpen;
+  el('contestClose').onclick=contestClose;
+  el('contestCancel').onclick=contestClose;
+  el('contestDoneClose').onclick=contestClose;
+  el('contestOverlay').addEventListener('click',e=>{if(e.target===el('contestOverlay'))contestClose();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('contestOverlay').classList.contains('hide'))contestClose();});
+  el('contestSubmit').onclick=async()=>{
+    const v=id=>el(id).value.trim();
+    if(!v('cPlayer')||!v('cReason')){el('cErr').textContent='Add the player and a reason first.';el('cErr').style.display='inline';return;}
+    const btn=el('contestSubmit');btn.disabled=true;btn.textContent='SENDING…';el('cErr').style.display='none';
+    try{
+      const res=await fetch(CONTEST_ENDPOINT,{method:'POST',
+        headers:{'Accept':'application/json','Content-Type':'application/json'},
+        body:JSON.stringify({
+          _subject:`ROLL 5 — Rating contest: ${v('cPlayer')}`,
+          player:v('cPlayer'),
+          national_team:v('cTeam')||'—',
+          world_cup_year:v('cYear')||'—',
+          suggested_power:v('cPow')||'—',
+          suggested_technique:v('cTec')||'—',
+          reason:v('cReason')
+        })});
+      if(!res.ok)throw new Error('formspree '+res.status);
+      track('contest-rating');
+      ['cPlayer','cTeam','cYear','cPow','cTec','cReason'].forEach(id=>el(id).value='');
+      el('contestFormWrap').style.display='none';el('contestDone').classList.remove('hide');
+    }catch(err){
+      console.error(err);
+      el('cErr').textContent='Couldn\'t send — check your connection and try again.';
+      el('cErr').style.display='inline';
+    }
+    btn.disabled=false;btn.textContent='SUBMIT';
+  };
   function updateHomeStats(){
     const teams=new Set(SQUADS.map(s=>s.code)).size;
     const squads=SQUADS.length;
@@ -2177,5 +2356,8 @@
   }).catch(()=>{ el('rollBtn').textContent='⚠ FAILED TO LOAD players-template.csv'; el('homePlay').textContent='⚠ FAILED TO LOAD DATA'; });
 })();
 </script>
+<!-- GoatCounter analytics — replace ROLL5CODE with your site code from goatcounter.com.
+     count.js auto-skips localhost, so dev sessions never pollute the stats. -->
+<script data-goatcounter="https://nightjoke.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
