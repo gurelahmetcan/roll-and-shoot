@@ -2219,31 +2219,47 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   // ===== CHALLENGE A FRIEND — squad-in-a-link, no backend =====
   // A challenge link carries the challenger's squad + a seed (?c=). The friend drafts a squad and
   // the match runs on a seeded RNG, so the result link (?m=, both squads + seed) replays the exact
-  // same shootout for everyone. Stats are embedded in the link, so old links survive CSV re-ratings.
-  const colFor=(code,year)=>SQUAD_COLORS[code+year]||["#888","#ccc","#444"];
-  const chEnc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  const chDec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
-  function packSquad(){return{f:[chosenFlag.code,chosenFlag.year],
-    k:[chosenKeeper.code,chosenKeeper.year,chosenKeeper.keeper.n,chosenKeeper.keeper.rating],
-    t:lineup.map(d=>[d.code,d.year,d.player.n,d.player.p,d.player.tec])};}
-  function unpackSquad(q){return{
-    flag:{code:q.f[0],year:+q.f[1],col:colFor(q.f[0],+q.f[1])},
-    keeper:{code:q.k[0],year:+q.k[1],col:colFor(q.k[0],+q.k[1]),keeper:{n:q.k[2],rating:+q.k[3]}},
-    lineup:q.t.map(a=>({code:a[0],year:+a[1],col:colFor(a[0],+a[1]),player:{n:a[2],p:+a[3],tec:+a[4]}}))};}
+  // same shootout for everyone.
+  // Links are compact: a squad is 12 chars of indexes into SQUADS (flag team, keeper team, then
+  // team+taker per pick), one char per index from a 64-symbol URL-safe alphabet (the CSV currently
+  // holds ~55 teams; bump the version char if it ever passes 64). Links reference the live CSV, so
+  // reordering teams or re-rating players changes what old links resolve to; a link that no longer
+  // parses falls back to the normal landing page.
+  const CH64='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
   const teamLbl=f=>f.code+" '"+String(f.year).slice(2);
+  const teamIdx=(code,year)=>SQUADS.findIndex(s=>s.code===code&&s.year===+year);
+  function packSquadStr(){
+    let s=CH64[teamIdx(chosenFlag.code,chosenFlag.year)]+CH64[teamIdx(chosenKeeper.code,chosenKeeper.year)];
+    for(const d of lineup){const ti=teamIdx(d.code,d.year);const sq=SQUADS[ti];
+      s+=CH64[ti]+CH64[Math.max(0,sq?sq.takers.findIndex(p=>p.n===d.player.n):0)];}
+    return s;
+  }
+  function unpackSquadStr(str){
+    if(!str||str.length!==12)return null;
+    const ix=c=>CH64.indexOf(c);
+    const fs=SQUADS[ix(str[0])],ks=SQUADS[ix(str[1])];
+    if(!fs||!ks||!ks.keeper)return null;
+    const lu=[];
+    for(let i=0;i<5;i++){const sq=SQUADS[ix(str[2+i*2])],pl=sq&&sq.takers[ix(str[3+i*2])];
+      if(!pl)return null;
+      lu.push({code:sq.code,year:sq.year,col:sq.col,player:pl});}
+    return {flag:{code:fs.code,year:fs.year,col:fs.col},
+            keeper:{code:ks.code,year:ks.year,col:ks.col,keeper:ks.keeper},lineup:lu};
+  }
   function buildChallengeLink(){
-    const seed=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-    return location.origin+location.pathname+'?c='+chEnc({v:1,s:seed,q:packSquad()});
+    const seed=(Math.random().toString(36).slice(2)+'00000000').slice(0,8);
+    return location.origin+location.pathname+'?c=2'+seed+packSquadStr();
   }
   function buildResultLink(){
-    return location.origin+location.pathname+'?m='+chEnc({v:1,s:challenge.seed,a:challenge.packA,b:challenge.packB});
+    return location.origin+location.pathname+'?m=2'+challenge.seed+challenge.packA+challenge.packB;
   }
   // A = challenger (plays the "opponent" role), B = the challenged side. watch = spectator replay.
+  // packA/packB are the compact squad strings — canonical, so every device deals the same cards.
   function playChallengeMatch(packA,packB,seed,watch){
-    const A=unpackSquad(packA),B=unpackSquad(packB);
+    const A=unpackSquadStr(packA),B=unpackSquadStr(packB);
+    if(!A||!B)return;
     challenge={A,B,packA,packB,seed,watch:!!watch};
-    // seed from the match identity — packed squads are canonical, so every device deals the same cards
-    rnd=mulberry32(xmur3('roll5|'+seed+'|'+JSON.stringify(packA)+'|'+JSON.stringify(packB))());
+    rnd=mulberry32(xmur3('roll5|'+seed+'|'+packA+'|'+packB)());
     tournament=null;
     lineup=B.lineup;chosenKeeper=B.keeper;chosenFlag=B.flag;
     opponent={code:A.flag.code,year:A.flag.year,col:A.flag.col,takers:A.lineup.map(d=>d.player),keeper:A.keeper.keeper};
@@ -2272,7 +2288,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   // entry point from build screen
   function startShootout(){
     if(gameMode==='chCreate'){el('chLinkInput').value=buildChallengeLink();track('challenge-create');setScreen('chlink');return;}
-    if(gameMode==='chAccept'&&pendingChallenge){track('challenge-accept');playChallengeMatch(pendingChallenge.q,packSquad(),pendingChallenge.s,false);return;}
+    if(gameMode==='chAccept'&&pendingChallenge){track('challenge-accept');playChallengeMatch(pendingChallenge.q,packSquadStr(),pendingChallenge.s,false);return;}
     startTournament();
   }
 
@@ -2398,19 +2414,24 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     hbFlash(`${(sa>sb?A:B).code} WIN ${Math.max(sa,sb)}–${Math.min(sa,sb)}!`,'var(--green)');
   }
   function hbStart(){if(SQUADS.length<2)return;reduce?hbStatic():hbMatch();}
-  // incoming challenge (?c=) or result replay (?m=) — parsed before the buttons get wired
-  try{
-    const sp=new URLSearchParams(location.search);
-    if(sp.get('c')){const p=chDec(sp.get('c'));if(p&&p.v===1&&p.q&&p.q.f&&p.q.k&&Array.isArray(p.q.t)&&p.q.t.length===5)pendingChallenge=p;}
-    else if(sp.get('m')){const p=chDec(sp.get('m'));if(p&&p.v===1&&p.a&&p.b&&p.a.t&&p.b.t)pendingWatch=p;}
-  }catch(e){/* malformed link — fall back to the normal landing page */}
-  if(pendingChallenge){const q=pendingChallenge.q;
-    el('chBanner').classList.remove('hide');
-    el('chBanner').innerHTML=`<span class="flag" style="${flagStyle(q.f[0],colFor(q.f[0],+q.f[1]))}"></span>
-      <span>⚔ <b>CHALLENGE RECEIVED</b> — <b>${q.f[0]} '${String(q.f[1]).slice(2)}</b> sent you their squad. Draft yours and settle it on the spot.</span>`;
-  }else if(pendingWatch){
-    el('chBanner').classList.remove('hide');
-    el('chBanner').innerHTML=`<span>⚔ <b>CHALLENGE RESULT</b> — <b>${pendingWatch.a.f[0]} '${String(pendingWatch.a.f[1]).slice(2)}</b> vs <b>${pendingWatch.b.f[0]} '${String(pendingWatch.b.f[1]).slice(2)}</b>. Watch how the shootout went down.</span>`;
+  // incoming challenge (?c=) or result replay (?m=) — compact links index into SQUADS,
+  // so this can only run once the CSV is loaded (called from the loader below)
+  function initChallengeFromURL(){
+    try{
+      const sp=new URLSearchParams(location.search);
+      const c=sp.get('c'),m=sp.get('m');
+      if(c&&c[0]==='2'&&c.length===21&&unpackSquadStr(c.slice(9)))pendingChallenge={s:c.slice(1,9),q:c.slice(9)};
+      else if(m&&m[0]==='2'&&m.length===33&&unpackSquadStr(m.slice(9,21))&&unpackSquadStr(m.slice(21,33)))
+        pendingWatch={s:m.slice(1,9),a:m.slice(9,21),b:m.slice(21,33)};
+    }catch(e){/* malformed link — fall back to the normal landing page */}
+    if(pendingChallenge){const A=unpackSquadStr(pendingChallenge.q);
+      el('chBanner').classList.remove('hide');
+      el('chBanner').innerHTML=`<span class="flag" style="${flagStyle(A.flag.code,A.flag.col)}"></span>
+        <span>⚔ <b>CHALLENGE RECEIVED</b> — <b>${teamLbl(A.flag)}</b> sent you their squad. Draft yours and settle it on the spot.</span>`;
+    }else if(pendingWatch){const A=unpackSquadStr(pendingWatch.a),B=unpackSquadStr(pendingWatch.b);
+      el('chBanner').classList.remove('hide');
+      el('chBanner').innerHTML=`<span>⚔ <b>CHALLENGE RESULT</b> — <b>${teamLbl(A.flag)}</b> vs <b>${teamLbl(B.flag)}</b>. Watch how the shootout went down.</span>`;
+    }
   }
   el('homePlay').onclick=()=>{
     if(pendingWatch){track('challenge-watch');
@@ -2427,6 +2448,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   loadSquadsFromCSV().then(()=>{
     updateRollBtn();
     updateHomeStats();hbStart();
+    initChallengeFromURL();
     el('homePlay').disabled=false;
     el('homePlay').textContent=pendingWatch?'WATCH THE MATCH →':pendingChallenge?'ACCEPT CHALLENGE →':'PLAY NOW →';
     el('homeChallenge').disabled=false;
