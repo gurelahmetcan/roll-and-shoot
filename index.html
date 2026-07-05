@@ -135,11 +135,14 @@
   .verdict{font-family:Impact,sans-serif;font-size:30px;letter-spacing:2px;margin-bottom:18px;}
   .verdict.win{color:var(--green);}.verdict.lose{color:var(--pink);}
   .reslist{display:flex;flex-direction:column;gap:6px;max-width:520px;margin:0 auto 20px;}
-  .resrow{display:grid;grid-template-columns:46px 1fr 1fr;align-items:center;gap:8px;border:3px solid var(--ink);background:#fff;padding:7px 10px;font-size:13px;}
+  .resrow{display:grid;grid-template-columns:30px 1fr 1fr;align-items:center;gap:6px;border:3px solid var(--ink);background:#fff;padding:5px 7px;font-size:13px;}
   .resrow .rl{font-family:Impact,sans-serif;color:var(--pink);}
-  .resrow .seg{display:flex;align-items:center;gap:8px;justify-content:space-between;}
-  .resrow .pn{font-family:Impact,sans-serif;font-size:13px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .resrow .seg{display:flex;align-items:center;gap:7px;justify-content:flex-start;}
+  .resrow .pn{font-family:Impact,sans-serif;font-size:13px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;}
   .resrow .side{font-size:9px;font-weight:800;letter-spacing:1px;opacity:.45;margin-right:2px;}
+  .resrow .dotr{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);box-sizing:border-box;flex:0 0 auto;}
+  .resrow .dotr.g{background:var(--green);}
+  .resrow .dotr.r{background:var(--pink);}
   .rlflag{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);flex:0 0 auto;}
   .tagr{font-family:Impact,sans-serif;font-size:11px;padding:1px 7px;color:var(--paper);}
   .tagr.GOAL{background:var(--green);}.tagr.SAVE{background:var(--blue);}.tagr.OUT,.tagr.MISS{background:var(--ink);}
@@ -1909,13 +1912,12 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     if(challenge){const winLbl=youWon?challenge.bName:challenge.aName;v.textContent=winLbl+' WINS';v.className='verdict '+(youWon?'win':'lose');}
     else if(youWon){v.textContent='YOU WIN';v.className='verdict win';}
     else{v.textContent='YOU LOSE';v.className='verdict lose';}
-    const sideYou=challenge?escHtml(challenge.bName):'YOU', sideOpp=challenge?escHtml(challenge.aName):'OPP';
     const list=el('reslist');list.innerHTML='';const rounds=Math.max(atkRes.length,defRes.length);
-    for(let i=0;i<rounds;i++){const a=atkRes[i],d=defRes[i];const oppOut=d?(d.r==='GOAL'?'SCORED':d.r==='SAVE'?'SAVED':'MISSED'):'';
+    for(let i=0;i<rounds;i++){const a=atkRes[i],d=defRes[i];
       const row=document.createElement('div');row.className='resrow';
       row.innerHTML=`<span class="rl">${i+1<=5?('R'+(i+1)):('SD'+(i-4))}</span>
-        <span class="seg"><span class="pn"><span class="side">${sideYou}</span>${a?a.n:'—'}</span>${a?`<span class="tagr ${a.r}">${a.r}</span>`:''}</span>
-        <span class="seg"><span class="pn"><span class="side">${sideOpp}</span>${d?d.n:'—'}</span>${d?`<span class="tagr ${oppOut}">${oppOut}</span>`:''}</span>`;list.appendChild(row);}
+        <span class="seg">${a?`<span class="dotr ${a.r==='GOAL'?'g':'r'}"></span>`:''}<span class="pn">${a?a.n:'—'}</span></span>
+        <span class="seg">${d?`<span class="dotr ${d.r==='GOAL'?'g':'r'}"></span>`:''}<span class="pn">${d?d.n:'—'}</span></span>`;list.appendChild(row);}
     // friend match: no tournament to route back into — offer the result link instead
     el('contBtn').style.display=challenge?'none':'';
     el('chShareRow').classList.toggle('hide',!challenge);
