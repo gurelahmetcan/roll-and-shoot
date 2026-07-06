@@ -1545,7 +1545,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   const LETTERS=['A','B','C','D','E','F','G','H'];
   function youTeam(){ // the player's drafted identity for bracket display
     const f=chosenFlag||chosenKeeper||lineup[0];
-    return {code:f.code, year:f.year, col:f.col, you:true};
+    return {code:f.code, col:f.col, you:true};
   }
   function buildPool(){ // 16 real squads + 16 ghosts, minus the era the player most identifies with isn't excluded (cross-era ok)
     const reals=SQUADS.map(s=>s); const ghosts=GHOSTS_RAW.map(mkGhost);
@@ -1557,14 +1557,15 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     track('draft-complete');
     const you=youTeam();
     const pool=shuffle(buildPool());
-    // group opponents: 3 distinct teams not identical to the player's squad identity
+    // group opponents: 3 distinct countries, never the player's country (any era)
     const grpOpps=[];
+    const usedCodes=new Set([you.code]);
     for(const t of pool){ if(grpOpps.length>=3)break;
       if(t.ghost)continue;
-      if(t.code===you.code&&t.year===you.year)continue;
+      if(usedCodes.has(t.code))continue;
+      usedCodes.add(t.code);
       grpOpps.push(t);
     }
-    const usedGroup=new Set(grpOpps.map(t=>t.code+t.year));
     const group=[{team:you,you:true,P:0,W:0,L:0,Pts:0,gf:0},
       ...grpOpps.map(t=>({team:t,you:false,P:0,W:0,L:0,Pts:0,gf:0}))];
     // your 3 fixtures + the 3 non-you fixtures (round robin of 4 = 6 games; 3 involve you)
@@ -1769,13 +1770,13 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   function buildBracket(){
     const t=tournament;
     const you=t.you;
-    const used=new Set([you.code+you.year]);
-    // Real squads first: 16 real squads - 1 (yours) = exactly 15 available — bracket never needs ghosts
-    const realPool=shuffle(SQUADS.filter(s=>!(s.code===you.code&&s.year===you.year)));
-    const ghostPool=shuffle(GHOSTS_RAW.map(mkGhost));
+    const used=new Set([you.code]); // one team per country (any era), never the player's
+    // Real squads first, excluding the player's country (any era); ghosts backfill if ever short
+    const realPool=shuffle(SQUADS.filter(s=>s.code!==you.code));
+    const ghostPool=shuffle(GHOSTS_RAW.map(mkGhost).filter(s=>s.code!==you.code));
     const pool=[...realPool,...ghostPool]; // real always first
     const others=[];
-    for(const s of pool){ const key=s.code+s.year; if(used.has(key))continue; used.add(key); others.push(s); if(others.length>=15)break; }
+    for(const s of pool){ if(used.has(s.code))continue; used.add(s.code); others.push(s); if(others.length>=15)break; }
     const teams=shuffle([{...you,you:true}].concat(others));
     // r16: 8 matchups
     const r16=[];
@@ -1848,7 +1849,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
         const ref={type:'bracket',round,idx:ym.i,youIsA:m.a.you};
         if(!teamIsReal(oppTeam)){
           // Shouldn't happen (bracket now uses real squads), but fallback: pick any real squad
-          const standIn=SQUADS.find(s=>!(s.code===t.you.code&&s.year===t.you.year))||SQUADS[0];
+          const standIn=SQUADS.find(s=>s.code!==t.you.code)||SQUADS[0];
           go(standIn,'bracket',ref);
           return;
         }
@@ -2072,7 +2073,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const you=tournament.you;
     endState={type:'champion',round:null};
     el('champTeam').innerHTML=`<span class="flag" style="${flagStyle(you.code,you.col)}"></span>
-      <span class="nm">${you.code}</span><span class="yr">'${String(you.year).slice(2)}</span>`;
+      <span class="nm">${you.code}</span><span class="yr">'26</span>`;
     el('champSquad').innerHTML=pickedSquadHTML();
     renderRunList(el('champRun'));
     el('champTopScorer').innerHTML=topScorerHTML();
@@ -2283,7 +2284,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     ctx.font='700 120px Impact, sans-serif';ctx.fillStyle=YELLOW;
     ctx.fillText(win?'CHAMPIONS':'ELIMINATED',W/2,310);
     // team name row with flag
-    const teamLabel=win?`${you.code} '${String(you.year).slice(2)}`:`${wins} WIN${wins===1?'':'S'}`;
+    const teamLabel=win?`${you.code} '26`:`${wins} WIN${wins===1?'':'S'}`;
     ctx.font='700 84px Impact, sans-serif';
     const teamLabelW=ctx.measureText(teamLabel).width;
     const flagD=64;const gap=20;
@@ -2356,7 +2357,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const you=tournament.you;
     const win=endState&&endState.type==='champion';
     const link=location.origin+location.pathname;
-    if(win) return `I won the World Cup with ${you.code} '${String(you.year).slice(2)} in ROLL 5! Build your team: ${link}`;
+    if(win) return `I won the World Cup with ${you.code} '26 in ROLL 5! Build your team: ${link}`;
     const rmap={group:'the Group Stage',r16:'the Round of 16',qf:'the Quarter-Finals',sf:'the Semi-Finals',final:'the Final'};
     const where=(endState&&rmap[endState.round])||'the tournament';
     return `Eliminated in ${where} in ROLL 5. Build your team: ${link}`;
