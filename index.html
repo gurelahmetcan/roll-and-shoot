@@ -1447,7 +1447,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     if(chosenKeeper){gk.className='slot gk';gk.innerHTML=`<div class="si">GK · ${chosenKeeper.code} ${chosenKeeper.year}</div><div class="sn">${chosenKeeper.keeper.n}</div><div class="sc">RATING ${chosenKeeper.keeper.rating}</div>`;}
     else{gk.className='slot gk empty';gk.innerHTML=`<div class="si">GK</div><div class="sn" style="opacity:.4">—</div>`;}
     const done=lineup.length>=5&&chosenKeeper&&chosenFlag;
-    if(done)el('startBtn').textContent=gameMode==='chCreate'?'🔗 GET CHALLENGE LINK':gameMode==='chAccept'?'▶ PLAY THE MATCH':'▶ ENTER THE TOURNAMENT';
+    if(done)el('startBtn').textContent=gameMode==='chCreate'?'🔗 GET CHALLENGE LINK':gameMode==='chAccept'?'▶ WATCH THE MATCH':'▶ ENTER THE TOURNAMENT';
     show(el('startBtn'),done);el('rollBtn').classList.toggle('hide',done);}
   // read-only 10-notch stat meter: label · filled track · value
   function statBar(label,val,cls){const v=Math.max(1,Math.min(10,Math.round(+val||0)));
