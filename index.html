@@ -183,6 +183,16 @@
   .tourbtn{display:block;width:100%;max-width:400px;margin:6px auto 0;font-family:Impact,sans-serif;text-transform:uppercase;letter-spacing:2px;
     border:4px solid var(--ink);background:var(--pink);color:var(--paper);padding:15px;cursor:pointer;font-size:22px;box-shadow:6px 6px 0 var(--ink);transition:transform .06s;}
   .tourbtn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--yellow);}
+  .tourbtn-row{display:flex;gap:10px;width:100%;max-width:400px;margin:6px auto 0;}
+  .tourbtn-row .tourbtn{margin:0;max-width:none;flex:1;min-width:0;font-size:20px;padding:15px 8px;}
+  .tourbtn.sim{background:var(--blue);}
+  /* sim overlay — quick simulated shootout, styled like the home scoreboard */
+  #simOverlay{position:fixed;inset:0;z-index:1200;background:rgba(10,8,6,.86);display:flex;align-items:center;justify-content:center;padding:16px;}
+  #simOverlay.hide{display:none;}
+  .sim-board{width:100%;max-width:520px;border:4px solid var(--ink);background:#100d0a;box-shadow:8px 8px 0 var(--blue);padding:16px 20px 14px;}
+  #simSkip{display:block;margin:14px auto 0;font-family:Impact,sans-serif;text-transform:uppercase;letter-spacing:1px;
+    border:3px solid var(--paper);background:none;color:var(--paper);padding:7px 18px;cursor:pointer;font-size:13px;opacity:.7;}
+  #simSkip:hover{opacity:1;}
   /* bracket */
   .bracket{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;align-items:center;justify-content:safe center;}
   .bcol{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:128px;flex:0 0 auto;}
@@ -384,8 +394,8 @@
 
     <div class="home-steps">
       <div class="home-step"><div class="num">01</div><div><div class="st-t">Roll</div><div class="st-d">Draw real World Cup squads, one roll at a time.</div></div></div>
-      <div class="home-step"><div class="num">02</div><div><div class="st-t">Build</div><div class="st-d">Pick five takers and a keeper for your lineup.</div></div></div>
-      <div class="home-step"><div class="num">03</div><div><div class="st-t">Watch</div><div class="st-d">Your squad plays the shootout — stats decide everything.</div></div></div>
+      <div class="home-step"><div class="num">02</div><div><div class="st-t">Build</div><div class="st-d">Pick five penalty takers and a keeper for your lineup.</div></div></div>
+      <div class="home-step"><div class="num">03</div><div><div class="st-t">Watch</div><div class="st-d">Your squad plays the shootout.</div></div></div>
     </div>
 
     <div class="home-board" id="homeBoard" aria-hidden="true">
@@ -444,7 +454,7 @@
 
   <div class="card" id="buildScreen">
     <div class="head"><h2>Draft your squad</h2><span class="prog" id="prog">SHOOTER 1 / 5</span></div>
-    <p class="note" style="margin-top:-6px">Roll real World Cup squads. Pick 5 takers (one per roll), then pick a keeper from 3. Matches play out automatically — their stats decide every shot, and your keeper decides how many you stop.</p>
+    <p class="note" style="margin-top:-6px">Roll real World Cup squads. Pick 5 takers (one per roll), then pick a keeper from 3. Matches play automatically. Player stats decide every shot, and your keeper decides how many you stop.</p>
     <div id="chAcceptBanner" class="chBanner hide"></div>
     <div class="teamNameRow hide" id="teamNameRow">
       <label for="teamNameInput">YOUR TEAM NAME <span class="note" style="display:inline">(shown to your friend during the match)</span></label>
@@ -502,15 +512,31 @@
     <div id="groupHead"><span class="roundpill" id="groupTitle">GROUP STAGE</span></div>
     <table class="gtable"><thead><tr><th></th><th>P</th><th>W</th><th>L</th><th>Pts</th></tr></thead><tbody id="groupTableBody"></tbody></table>
     <div class="fixtures" id="fixtures"></div>
-    <button class="tourbtn hide" id="playGroupBtn">▶ WATCH MATCH</button>
+    <div class="tourbtn-row hide" id="groupPlayRow">
+      <button class="tourbtn" id="playGroupBtn">▶ WATCH</button>
+      <button class="tourbtn sim" id="simGroupBtn">⏩ SIM</button>
+    </div>
     <button class="tourbtn hide" id="toBracketBtn">▶ ADVANCE TO KNOCKOUTS</button>
   </div>
 
   <div class="card" id="bracketScreen" style="display:none">
     <div id="tourHead"><h2>Knockout Bracket</h2><span class="roundpill" id="bracketPill">ROUND OF 16</span></div>
     <div class="bracket" id="bracketGrid"></div>
-    <button class="tourbtn hide" id="playNextBtn">▶ WATCH YOUR MATCH</button>
+    <div class="tourbtn-row hide" id="bracketPlayRow">
+      <button class="tourbtn" id="playNextBtn">▶ WATCH</button>
+      <button class="tourbtn sim" id="simNextBtn">⏩ SIM</button>
+    </div>
     <button class="tourbtn hide" id="simRestBtn">▶ SIMULATE TO END</button>
+  </div>
+
+  <div id="simOverlay" class="hide">
+    <div class="sim-board">
+      <div class="hb-head"><span class="hb-live"></span>SIMULATING SHOOTOUT</div>
+      <div class="hb-row" id="simRowA"></div>
+      <div class="hb-row" id="simRowB"></div>
+      <div class="hb-flash" id="simFlash">&nbsp;</div>
+      <button id="simSkip">Skip ⏭</button>
+    </div>
   </div>
 
   <div class="card" id="champScreen" style="display:none">
@@ -1515,6 +1541,103 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     setScreen('shootout');updateScorebox();startEvent();
   }
 
+  // ===== SIM MATCH — quick shootout for players who don't want to watch =====
+  // Same routing as a live match, but resolves via a fast dot-by-dot animation
+  // on an overlay instead of the playable shootout scene.
+  let simState=null;
+  function simFlash(txt,col){const f=el('simFlash');if(!txt){f.classList.remove('on');f.innerHTML='&nbsp;';return;}
+    f.textContent=txt;f.style.color=col;f.classList.add('on');}
+  function simRowHTML(code,col,yr){return `<span class="hb-ind">▶</span><span class="flag" style="${flagStyle(code,col)}"></span>`+
+    `<span class="hb-team">${code}<span class="hb-year">'${yr}</span></span>`+
+    `<span class="hb-dots">${'<span class="hb-dot"></span>'.repeat(5)}</span><span class="hb-score">0</span>`;}
+  function simYourMatch(oppSquad, returnTo, ref){
+    opponent=oppSquad; tournament.returnTo=returnTo; tournament.curMatchRef=ref;
+    round=1;half=0;yourScore=0;oppScore=0;atkRes=[];defRes=[];
+    const you=tournament.you;
+    const youTakers=lineup.map(d=>d.player);
+    const sYou=squadStrength({takers:youTakers}), sOpp=squadStrength(oppSquad);
+    const edge=Math.max(-.16,Math.min(.16,(sYou-sOpp)/50));
+    const st={sa:0,sb:0,k:0,sd:false,pYou:0.72+edge,pOpp:0.72-edge,
+      youTakers, oppTakers:oppSquad.takers||[], you, opp:oppSquad, timer:null};
+    simState=st;
+    el('simRowA').innerHTML=simRowHTML(you.code,you.col,'26');
+    el('simRowB').innerHTML=simRowHTML(oppSquad.code,oppSquad.col,String(oppSquad.year).slice(2));
+    el('simRowA').classList.add('turn');el('simRowB').classList.remove('turn');
+    simFlash('','');
+    el('simSkip').classList.remove('hide');
+    el('simOverlay').classList.remove('hide');
+    st.timer=setTimeout(()=>simKick(st),900);
+  }
+  function simClearDots(){['simRowA','simRowB'].forEach(id=>el(id).querySelectorAll('.hb-dot').forEach(d=>d.classList.remove('g','m')));}
+  function simKick(st){
+    const aTurn=st.k%2===0, rowEl=el(aTurn?'simRowA':'simRowB');
+    const goal=Math.random()<(aTurn?st.pYou:st.pOpp);
+    const label=goal?'GOAL!':(Math.random()<.7?'SAVED!':'MISSED!');
+    const col=goal?'var(--green)':'var(--pink)';
+    // dot index: normal rounds fill slots 0..4; in sudden death we reset the row of
+    // dots and refill from 0 each SD block of 5, so progress stays visible
+    let dotIdx;
+    if(st.sd){let rel=st.k-st.sdStart; if(rel>=10){st.sdStart=st.k;rel=0;simClearDots();} dotIdx=Math.floor(rel/2);}
+    else dotIdx=Math.floor(st.k/2);
+    if(dotIdx<5)rowEl.querySelectorAll('.hb-dot')[dotIdx].classList.add(goal?'g':'m');
+    if(goal){aTurn?st.sa++:st.sb++;rowEl.querySelector('.hb-score').textContent=aTurn?st.sa:st.sb;}
+    // record per-kick result so scorers + run history stay consistent with live play
+    if(aTurn){const tk=st.youTakers.length?st.youTakers[Math.floor(st.k/2)%st.youTakers.length]:null;atkRes.push({n:tk?tk.n:'—',r:goal?'GOAL':'SAVE'});}
+    else{const tk=st.oppTakers.length?st.oppTakers[Math.floor(st.k/2)%st.oppTakers.length]:null;defRes.push({n:tk?tk.n:'—',r:goal?'GOAL':'SAVE'});}
+    simFlash(label,col);
+    st.k++;
+    const ka=Math.ceil(st.k/2),kb=Math.floor(st.k/2);
+    const over=st.sd?(st.k%2===0&&st.sa!==st.sb)
+                    :(st.k>=10?st.sa!==st.sb:(st.sa>st.sb+(5-kb)||st.sb>st.sa+(5-ka)));
+    if(over){simFinish(st);return;}
+    if(!st.sd&&st.k>=10&&st.sa===st.sb){st.sd=true;st.sdStart=st.k;simClearDots();setTimeout(()=>simFlash('SUDDEN DEATH!','var(--yellow)'),650);}
+    const nextA=st.k%2===0;
+    el('simRowA').classList.toggle('turn',nextA);el('simRowB').classList.toggle('turn',!nextA);
+    st.timer=setTimeout(()=>simKick(st),720+Math.random()*260);
+  }
+  function simSkipToEnd(st){ // resolve instantly if the player taps Skip
+    while(true){
+      const aTurn=st.k%2===0;
+      const goal=Math.random()<(aTurn?st.pYou:st.pOpp);
+      if(goal){aTurn?st.sa++:st.sb++;}
+      if(aTurn){const tk=st.youTakers.length?st.youTakers[Math.floor(st.k/2)%st.youTakers.length]:null;atkRes.push({n:tk?tk.n:'—',r:goal?'GOAL':'SAVE'});}
+      else{const tk=st.oppTakers.length?st.oppTakers[Math.floor(st.k/2)%st.oppTakers.length]:null;defRes.push({n:tk?tk.n:'—',r:goal?'GOAL':'SAVE'});}
+      st.k++;
+      const ka=Math.ceil(st.k/2),kb=Math.floor(st.k/2);
+      const over=st.sd?(st.k%2===0&&st.sa!==st.sb)
+                      :(st.k>=10?st.sa!==st.sb:(st.sa>st.sb+(5-kb)||st.sb>st.sa+(5-ka)));
+      if(!st.sd&&st.k>=10&&st.sa===st.sb)st.sd=true;
+      if(over)break;
+    }
+  }
+  function simFinish(st){
+    clearTimeout(st.timer);
+    el('simSkip').classList.add('hide');
+    yourScore=st.sa; oppScore=st.sb;
+    const youWon=st.sa>st.sb;
+    el(youWon?'simRowA':'simRowB').classList.add('turn');
+    el(youWon?'simRowB':'simRowA').classList.remove('turn');
+    const w=youWon?st.you.code:st.opp.code;
+    setTimeout(()=>simFlash(`${w} WIN ${Math.max(st.sa,st.sb)}–${Math.min(st.sa,st.sb)}!`,'var(--green)'),450);
+    // mirror showSummary's bookkeeping (skipped here since we never show the summary screen)
+    atkRes.forEach(k=>{if(k.r==='GOAL'){tournament.scorers[k.n]=(tournament.scorers[k.n]||0)+1;}});
+    tournament.run.push({label:runLabel(),
+      opp:opponent.code+" '"+String(opponent.year).slice(2),
+      oppCode:opponent.code, oppYear:opponent.year, oppCol:opponent.col,
+      yourGoals:yourScore, oppGoals:oppScore,
+      score:yourScore+'–'+oppScore, won:youWon});
+    setTimeout(()=>{el('simOverlay').classList.add('hide');simState=null;routeAfterMatch();},1900);
+  }
+  el('simSkip').onclick=()=>{
+    const st=simState; if(!st)return;
+    clearTimeout(st.timer);
+    simSkipToEnd(st);
+    // paint the final board so the result reads clearly before routing
+    ['simRowA','simRowB'].forEach((id,ai)=>{const r=el(id);const dots=r.querySelectorAll('.hb-dot');
+      r.querySelector('.hb-score').textContent=ai?st.sb:st.sa;});
+    simFinish(st);
+  };
+
   // ===== GROUP RENDER =====
   function renderGroup(){
     const t=tournament;
@@ -1556,15 +1679,16 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       fx.appendChild(fixRow(a,b,nextFix.a,nextFix.b,`<span style="opacity:.35;font-family:Impact;font-size:13px;letter-spacing:1px">VS</span>`,'yours next'));
     }
     // ── bottom buttons ──
-    const playBtn=el('playGroupBtn');
-    show(playBtn,!!nextFix);
+    show(el('groupPlayRow'),!!nextFix);
     if(nextFix){
       const nfIdx=t.yourFix.indexOf(nextFix);
-      playBtn.onclick=()=>{
+      const startGroup=go=>{
         const f=t.yourFix[nfIdx];
         const oppIdx=(f.a===0)?f.b:f.a;
-        playLiveMatch(t.group[oppIdx].team,'group',{type:'group',fixIdx:nfIdx});
+        go(t.group[oppIdx].team,'group',{type:'group',fixIdx:nfIdx});
       };
+      el('playGroupBtn').onclick=()=>startGroup(playLiveMatch);
+      el('simGroupBtn').onclick=()=>startGroup(simYourMatch);
     }
     const allOthersDone=t.otherFix.every(f=>f.played);
     show(el('toBracketBtn'),allYourDone&&allOthersDone);
@@ -1667,19 +1791,22 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     renderBracket();
     if(ym){
       // you have a live match this round
-      show(el('playNextBtn'),true);
-      el('playNextBtn').onclick=()=>{
+      show(el('bracketPlayRow'),true);
+      const startBracket=go=>{
         const m=ym.m; const oppTeam=m.a.you?m.b:m.a;
+        const ref={type:'bracket',round,idx:ym.i,youIsA:m.a.you};
         if(!teamIsReal(oppTeam)){
           // Shouldn't happen (bracket now uses real squads), but fallback: pick any real squad
           const standIn=SQUADS.find(s=>!(s.code===t.you.code&&s.year===t.you.year))||SQUADS[0];
-          playLiveMatch(standIn,'bracket',{type:'bracket',round,idx:ym.i,youIsA:m.a.you});
+          go(standIn,'bracket',ref);
           return;
         }
-        playLiveMatch(realSquadFor(oppTeam),'bracket',{type:'bracket',round,idx:ym.i,youIsA:m.a.you});
+        go(realSquadFor(oppTeam),'bracket',ref);
       };
+      el('playNextBtn').onclick=()=>startBracket(playLiveMatch);
+      el('simNextBtn').onclick=()=>startBracket(simYourMatch);
     } else {
-      show(el('playNextBtn'),false);
+      show(el('bracketPlayRow'),false);
     }
     show(el('simRestBtn'),false); // only shown after elimination
   }
@@ -1717,7 +1844,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     if(!youWon){ // eliminated
       finalizeRound(round); // resolve current round for display
       setScreen('bracket'); renderBracket();
-      show(el('playNextBtn'),false);
+      show(el('bracketPlayRow'),false);
       show(el('simRestBtn'),true);
       el('simRestBtn').onclick=()=>simulateRest(round);
       return;
@@ -1893,8 +2020,8 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const oppLbl=challenge?escHtml(challenge.aName):(opponent.code+" '"+String(opponent.year).slice(2));
     // the badge always names whoever is TAKING the kick — never "DEFEND", since defending is passive
     let badge,who,where,flag,flagCode;
-    if(half===0){badge=`<span class="badge atk">${youLbl} ATTACKS</span>`;who=cur.n;where=lineup[(round-1)%5].code+" "+lineup[(round-1)%5].year;flag=lineup[(round-1)%5].col;flagCode=lineup[(round-1)%5].code;}
-    else{badge=`<span class="badge def">${oppLbl} ATTACKS</span>`;who=aiTaker.n;where=opponent.code+" "+opponent.year+" — vs "+(challenge?youLbl+"'s ":'your ')+chosenKeeper.keeper.n;flag=opponent.col;flagCode=opponent.code;}
+    if(half===0){badge=`<span class="badge atk">${youLbl==='YOU'?'YOU ATTACK':youLbl+' ATTACKS'}</span>`;who=cur.n;where=lineup[(round-1)%5].code+" "+lineup[(round-1)%5].year;flag=lineup[(round-1)%5].col;flagCode=lineup[(round-1)%5].code;}
+    else{badge=`<span class="badge def">${oppLbl} ATTACKS</span>`;who=aiTaker.n;where=opponent.code+" "+opponent.year;flag=opponent.col;flagCode=opponent.code;}
     const nameRow=challenge?`<div class="line names"><span>${youLbl}</span><span>${oppLbl}</span></div>`:'';
     el('shooterStrip').innerHTML=`<div class="strip"><span class="flag" style="${flagStyle(flagCode,flag)}"></span>
       <div><div class="now">${badge}</div><div class="nm">${who}</div><div class="where">${where}</div></div>
@@ -2410,6 +2537,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   const hbRowHTML=sq=>`<span class="hb-ind">▶</span><span class="flag" style="${flagStyle(sq.code,sq.col)}"></span>`+
     `<span class="hb-team">${sq.code}<span class="hb-year">'${String(sq.year).slice(2)}</span></span>`+
     `<span class="hb-dots">${'<span class="hb-dot"></span>'.repeat(5)}</span><span class="hb-score">0</span>`;
+  function hbClearDots(){['hbRowA','hbRowB'].forEach(id=>el(id).querySelectorAll('.hb-dot').forEach(d=>d.classList.remove('g','m')));}
   function hbPickTwo(){const i=Math.floor(Math.random()*SQUADS.length);let j;
     do{j=Math.floor(Math.random()*SQUADS.length);}while(j===i);return[SQUADS[i],SQUADS[j]];}
   function hbMatch(){
@@ -2426,7 +2554,11 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const r=Math.random(),goal=r<0.7;
     const label=goal?'GOAL!':r<0.85?'SAVED!':r<0.95?'WIDE!':'OFF THE BAR!';
     const col=goal?'var(--yellow)':r<0.85?'var(--pink)':'var(--paper)';
-    if(!st.sd)rowEl.querySelectorAll('.hb-dot')[Math.floor(st.k/2)].classList.add(goal?'g':'m');
+    // sudden death reuses the 5-dot row: reset and refill from 0 each SD block of 5
+    let dotIdx;
+    if(st.sd){let rel=st.k-st.sdStart; if(rel>=10){st.sdStart=st.k;rel=0;hbClearDots();} dotIdx=Math.floor(rel/2);}
+    else dotIdx=Math.floor(st.k/2);
+    if(dotIdx<5)rowEl.querySelectorAll('.hb-dot')[dotIdx].classList.add(goal?'g':'m');
     if(goal){aTurn?st.sa++:st.sb++;rowEl.querySelector('.hb-score').textContent=aTurn?st.sa:st.sb;}
     hbFlash(label,col);
     st.k++;
@@ -2439,7 +2571,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       setTimeout(()=>hbFlash(`${w.code} WIN ${Math.max(st.sa,st.sb)}–${Math.min(st.sa,st.sb)}!`,'var(--green)'),1000);
       setTimeout(hbMatch,4400);return;
     }
-    if(!st.sd&&st.k>=10&&st.sa===st.sb){st.sd=true;setTimeout(()=>hbFlash('SUDDEN DEATH!','var(--yellow)'),1000);}
+    if(!st.sd&&st.k>=10&&st.sa===st.sb){st.sd=true;st.sdStart=st.k;hbClearDots();setTimeout(()=>hbFlash('SUDDEN DEATH!','var(--yellow)'),1000);}
     const nextA=st.k%2===0;
     el('hbRowA').classList.toggle('turn',nextA);el('hbRowB').classList.toggle('turn',!nextA);
     setTimeout(()=>hbKick(st),1250+Math.random()*450);
