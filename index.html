@@ -194,10 +194,39 @@
     border:3px solid var(--paper);background:none;color:var(--paper);padding:7px 18px;cursor:pointer;font-size:13px;opacity:.7;}
   #simSkip:hover{opacity:1;}
   /* bracket */
-  .bracket{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;align-items:center;justify-content:safe center;}
-  .bcol{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:128px;flex:0 0 auto;}
+  /* stretch = every column is the same (tallest) height, so space-around inside each
+     matches region lines up each match with the midpoint of its two feeders — no JS */
+  .bracket{position:relative;display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;align-items:stretch;justify-content:safe center;}
+  .bracket-lines{position:absolute;top:0;left:0;pointer-events:none;z-index:0;}
+  .bline{fill:none;stroke:var(--ink);stroke-width:3;opacity:.3;}
+  .bcol{position:relative;z-index:1;display:flex;flex-direction:column;min-width:128px;flex:0 0 auto;}
+  .bcol .rdlbl{align-self:center;flex:0 0 auto;}
+  .matchup>.rdlbl{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin:0 0 6px;white-space:nowrap;z-index:5;}
+  .bcol-matches{flex:1;min-height:440px;padding-top:28px;display:flex;flex-direction:column;justify-content:space-around;gap:0;}
   .bcol.center{justify-content:center;align-items:center;min-width:128px;}
-  .bracket-trophy{width:72px;height:auto;margin:14px 0;filter:drop-shadow(3px 3px 0 var(--ink));}
+  /* horizontal progress road above the WATCH/SIM buttons */
+  .road{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;max-width:520px;margin:18px auto 0;}
+  .road.hide{display:none;}
+  .road-step{font-family:Impact,sans-serif;font-size:12px;letter-spacing:1px;padding:4px 13px;border:2px solid var(--ink);background:#fff;color:var(--ink);opacity:.4;}
+  .road-step.done{opacity:1;background:var(--green);color:#fff;border-color:var(--green);}
+  .road-step.cur{opacity:1;background:var(--blue);color:#fff;border-color:var(--blue);animation:progPulse 1.2s ease-in-out infinite;}
+  .road-arrow{font-family:Impact,sans-serif;font-size:13px;opacity:.35;}
+  .road-cup{width:24px;height:auto;display:block;filter:grayscale(1) brightness(.9) opacity(.5);}
+  .road-cup.done{filter:none;animation:trophyWin 1.6s ease-in-out infinite;}
+  @keyframes progPulse{50%{box-shadow:0 0 0 4px rgba(58,90,255,.28);}}
+  @media (prefers-reduced-motion:reduce){.road-step.cur,.road-cup.done{animation:none;}}
+  @keyframes trophyWin{0%,100%{transform:scale(1);filter:drop-shadow(0 0 4px rgba(247,203,47,.7));}50%{transform:scale(1.12);filter:drop-shadow(0 0 12px rgba(247,203,47,.95));}}
+  /* next-match banner above the WATCH/SIM buttons */
+  .next-banner{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:400px;margin:14px auto 2px;
+    font-family:Impact,sans-serif;letter-spacing:1px;font-size:16px;text-transform:uppercase;
+    border:3px solid var(--ink);background:var(--ink);color:var(--paper);padding:9px 14px;box-shadow:4px 4px 0 var(--blue);}
+  .next-banner.hide{display:none;}
+  .next-banner .nb-lead{color:var(--yellow);}
+  .next-banner .nb-team{display:inline-flex;align-items:center;gap:6px;}
+  .next-banner .nb-team .yr{font-size:12px;color:var(--yellow);opacity:.85;}
+  .next-banner .flag{width:22px;height:22px;flex:0 0 auto;border:2px solid var(--paper);}
+  .next-banner .nb-vs{opacity:.5;font-size:13px;margin:0 2px;}
+  .next-banner .nb-round{width:100%;text-align:center;font-size:12px;letter-spacing:2px;color:var(--yellow);margin-bottom:2px;}
   .h1-icon{
     height: 1em;
     width: auto;
@@ -215,17 +244,35 @@
   #debugPanel .dbtn{font-family:Impact,sans-serif;text-transform:uppercase;letter-spacing:.5px;border:2px solid var(--ink);
     background:#fff;color:var(--ink);padding:7px 10px;cursor:pointer;font-size:12px;text-align:left;box-shadow:2px 2px 0 var(--ink);}
   #debugPanel .dbtn:hover{background:var(--yellow);}
-  .bcol .rdlbl{font-family:Impact,sans-serif;font-size:11px;letter-spacing:1px;text-transform:uppercase;text-align:center;opacity:.55;margin-bottom:2px;}
-  .matchup{display:flex;flex-direction:column;gap:3px;border:3px solid var(--ink);background:#fff;padding:5px;box-shadow:3px 3px 0 var(--ink);}
+  .bcol .rdlbl{align-self:center;font-family:Impact,sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;text-align:center;
+    background:var(--ink);color:var(--paper);padding:3px 11px;margin-bottom:10px;box-shadow:2px 2px 0 var(--blue);}
+  .bcol .rdlbl.champlbl{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--ink);}
+  .matchup{position:relative;width:158px;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;border:3px solid var(--ink);background:#fff;padding:5px;box-shadow:3px 3px 0 var(--ink);}
   .matchup.yours{border-color:var(--pink);box-shadow:4px 4px 0 var(--pink);}
-  .matchup.live{border-color:var(--yellow);box-shadow:4px 4px 0 var(--yellow);}
+  .matchup.yours-won{border-color:var(--green);box-shadow:4px 4px 0 var(--green);}
+  .matchup.yours-lost{border-color:var(--pink);box-shadow:4px 4px 0 var(--pink);}
+  .matchup.live{border-color:var(--blue);box-shadow:5px 5px 0 var(--blue);}
   .bslot{display:flex;align-items:center;gap:6px;padding:4px 5px;font-family:Impact,sans-serif;font-size:13px;line-height:1;}
   .bslot .flag{width:22px;height:22px;flex:0 0 auto;}
   .bslot .yr{font-size:10px;color:var(--pink);margin-left:auto;}
   .bslot.win{background:#cdeccf;}
   .bslot.out{opacity:.42;}
   .bslot.tbd{opacity:.4;font-style:italic;}
-  .bslot.me .nm{text-decoration:underline;}
+  .bslot.me .nm{color:var(--pink);}
+  .matchup.live .bslot.me .flag{animation:flagPump 1.7s ease-in-out infinite;}
+  @keyframes flagPump{0%,100%{transform:scale(1);}50%{transform:scale(1.28);}}
+  @media (prefers-reduced-motion:reduce){.matchup.live .bslot.me .flag{animation:none;}}
+  /* champion box — the climactic payoff slot under the trophy */
+  .matchup.champbox{border:4px solid var(--yellow);background:linear-gradient(160deg,#fff7d6,#ffe89e);
+    box-shadow:5px 5px 0 var(--ink);padding:9px 12px;min-width:150px;}
+  .matchup.champbox .bslot{font-size:16px;justify-content:center;}
+  .matchup.champbox .bslot.tbd{opacity:.5;}
+  .matchup.champbox .bslot.win{background:transparent;}
+  .matchup.champbox .bslot .nm{color:var(--ink);}
+  .matchup.champbox .bslot .flag{width:26px;height:26px;}
+  .matchup.champbox.decided{animation:champGlow 1.6s ease-in-out infinite;}
+  @keyframes champGlow{0%,100%{box-shadow:5px 5px 0 var(--ink);}50%{box-shadow:5px 5px 0 var(--ink),0 0 18px 3px rgba(247,203,47,.85);}}
+  @media (prefers-reduced-motion:reduce){.matchup.champbox.decided{animation:none;}}
   #bracketScreen .champflag{text-align:center;margin-top:8px;}
   .endcard{text-align:center;}
   .endcard .trophy{font-size:60px;line-height:1;margin:4px 0;}
@@ -520,8 +567,10 @@
   </div>
 
   <div class="card" id="bracketScreen" style="display:none">
-    <div id="tourHead"><h2>Knockout Bracket</h2><span class="roundpill" id="bracketPill">ROUND OF 16</span></div>
+    <div id="tourHead"><h2>Knockout Bracket</h2></div>
     <div class="bracket" id="bracketGrid"></div>
+    <div class="road hide" id="progRoad"></div>
+    <div class="next-banner hide" id="nextBanner"></div>
     <div class="tourbtn-row hide" id="bracketPlayRow">
       <button class="tourbtn" id="playNextBtn">▶ WATCH</button>
       <button class="tourbtn sim" id="simNextBtn">⏩ SIM</button>
@@ -1625,6 +1674,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       opp:opponent.code+" '"+String(opponent.year).slice(2),
       oppCode:opponent.code, oppYear:opponent.year, oppCol:opponent.col,
       yourGoals:yourScore, oppGoals:oppScore,
+      saves:defRes.filter(k=>k.r==='SAVE').length,
       score:yourScore+'–'+oppScore, won:youWon});
     setTimeout(()=>{el('simOverlay').classList.add('hide');simState=null;routeAfterMatch();},1900);
   }
@@ -1770,6 +1820,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const youRank=sorted.findIndex(g=>g.you); // 0=1st, 1=2nd, 2=3rd, 3=4th
     if(youRank>=2){
       const pos=['1st','2nd','3rd','4th'][youRank];
+      endState={type:'eliminated',round:'group'};
       el('elimSub').textContent='You finished '+pos+' in Group '+t.letter+' and did not qualify for the knockouts.';
       track('eliminated-group');
       el('elimSquad').innerHTML=pickedSquadHTML();
@@ -1805,8 +1856,10 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       };
       el('playNextBtn').onclick=()=>startBracket(playLiveMatch);
       el('simNextBtn').onclick=()=>startBracket(simYourMatch);
+      renderNextBanner(ym.m);
     } else {
       show(el('bracketPlayRow'),false);
+      show(el('nextBanner'),false);
     }
     show(el('simRestBtn'),false); // only shown after elimination
   }
@@ -1830,6 +1883,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const champName=champ?(champ.code+" '"+String(champ.year).slice(2)):'—';
     const roundLabel=ROUND_NAMES[lostRound]||'the knockout stage';
     el('elimSub').textContent='Knocked out in the '+roundLabel+'. '+champName+' won the tournament.';
+    endState={type:'eliminated',round:lostRound};
     track('eliminated-'+(lostRound||'ko'));
     el('elimSquad').innerHTML=pickedSquadHTML();
     el('elimTopScorer').innerHTML=topScorerHTML();
@@ -1845,6 +1899,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       finalizeRound(round); // resolve current round for display
       setScreen('bracket'); renderBracket();
       show(el('bracketPlayRow'),false);
+      show(el('nextBanner'),false);
       show(el('simRestBtn'),true);
       el('simRestBtn').onclick=()=>simulateRest(round);
       return;
@@ -1866,30 +1921,41 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     arr.forEach(m=>{ if(!m.played&&m.a&&m.b){ const r=simMatch(m.a,m.b); m.played=true;m.winner=r.winner;m.aScore=r.aScore;m.bScore=r.bScore; } });
   }
 
-  function makeBracketCol(rk,label,matches){
+  // border/shadow class for a matchup card: blue+pulse = your live game,
+  // green = you advanced, pink = your loss, pink (static) = a future seeded slot
+  function matchupCls(m,live,mine){
+    if(live)return ' live';
+    if(!mine)return '';
+    if(m.played)return (m.winner&&m.winner.you)?' yours-won':' yours-lost';
+    return ' yours';
+  }
+  function makeBracketCol(rk,label,matches,startIdx){
     const t=tournament;
     const col=document.createElement('div');col.className='bcol';
-    const lbl=document.createElement('div');lbl.className='rdlbl';lbl.textContent=label;col.appendChild(lbl);
-    matches.forEach(m=>{
+    const list=document.createElement('div');list.className='bcol-matches';
+    matches.forEach((m,li)=>{
       const live=(rk===t.stage)&&!m.played&&m.a&&m.b&&((m.a.you)||(m.b.you));
       const mine=(m.a&&m.a.you)||(m.b&&m.b.you);
       const wrap=document.createElement('div');
-      wrap.className='matchup'+(live?' live':(mine?' yours':''));
+      wrap.className='matchup'+matchupCls(m,live,mine);
+      wrap.dataset.round=rk;wrap.dataset.idx=(startIdx||0)+li;
+      // round label hugs the top match, so it staggers down each column like a real bracket
+      if(li===0){const lbl=document.createElement('div');lbl.className='rdlbl';lbl.textContent=label;wrap.appendChild(lbl);}
       wrap.appendChild(bSlot(m.a,m));
       wrap.appendChild(bSlot(m.b,m));
-      col.appendChild(wrap);
+      list.appendChild(wrap);
     });
+    col.appendChild(list);
     return col;
   }
   function renderBracket(){
     const t=tournament;
-    el('bracketPill').textContent=ROUND_NAMES[t.stage]||'KNOCKOUTS';
     const grid=el('bracketGrid');grid.innerHTML='';
     const r16=t.bracket.r16, qf=t.bracket.qf, sf=t.bracket.sf;
     // left half feeds sf[0], right half feeds sf[1]
-    grid.appendChild(makeBracketCol('r16','R16',r16.slice(0,4)));
-    grid.appendChild(makeBracketCol('qf','QF',qf.slice(0,2)));
-    grid.appendChild(makeBracketCol('sf','SF',sf.slice(0,1)));
+    grid.appendChild(makeBracketCol('r16','R16',r16.slice(0,4),0));
+    grid.appendChild(makeBracketCol('qf','QF',qf.slice(0,2),0));
+    grid.appendChild(makeBracketCol('sf','SF',sf.slice(0,1),0));
 
     // center: final + champion
     const centerCol=document.createElement('div');centerCol.className='bcol center';
@@ -1898,22 +1964,71 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     const fwrap=document.createElement('div');
     const fmine=(fm.a&&fm.a.you)||(fm.b&&fm.b.you);
     const flive=(t.stage==='final')&&!fm.played&&fm.a&&fm.b&&fmine;
-    fwrap.className='matchup'+(flive?' live':(fmine?' yours':''));
+    fwrap.className='matchup'+matchupCls(fm,flive,fmine);
+    fwrap.dataset.round='final';fwrap.dataset.idx=0;
     fwrap.appendChild(bSlot(fm.a,fm));
     fwrap.appendChild(bSlot(fm.b,fm));
     centerCol.appendChild(fwrap);
-    const trophy=document.createElement('img');trophy.src='assets/worldcup.png';trophy.className='bracket-trophy';trophy.alt='World Cup';
-    centerCol.appendChild(trophy);
-    const clbl=document.createElement('div');clbl.className='rdlbl';clbl.textContent='CHAMPION';clbl.style.marginTop='10px';centerCol.appendChild(clbl);
     const champ=fm.played?fm.winner:null;
-    const cwrap=document.createElement('div');cwrap.className='matchup'+(champ&&champ.you?' yours':'');
-    cwrap.appendChild(bSlotTeam(champ,'win'));
+    const clbl=document.createElement('div');clbl.className='rdlbl champlbl';clbl.textContent='👑 CHAMPION';clbl.style.marginTop='22px';centerCol.appendChild(clbl);
+    const cwrap=document.createElement('div');cwrap.className='matchup champbox'+(champ?' decided':'')+(champ&&champ.you?' yours-won':'');
+    cwrap.appendChild(bSlotTeam(champ,champ?'win':''));
     centerCol.appendChild(cwrap);
     grid.appendChild(centerCol);
 
-    grid.appendChild(makeBracketCol('sf','SF',sf.slice(1,2)));
-    grid.appendChild(makeBracketCol('qf','QF',qf.slice(2,4)));
-    grid.appendChild(makeBracketCol('r16','R16',r16.slice(4,8)));
+    grid.appendChild(makeBracketCol('sf','SF',sf.slice(1,2),1));
+    grid.appendChild(makeBracketCol('qf','QF',qf.slice(2,4),2));
+    grid.appendChild(makeBracketCol('r16','R16',r16.slice(4,8),4));
+    renderProgRoad();
+    requestAnimationFrame(layoutBracket);
+  }
+  // horizontal stage road above the buttons: R16 → QF → SF → FINAL → 🏆
+  function renderProgRoad(){
+    const t=tournament;const order=['r16','qf','sf','final'];
+    const isDone=t.stage==='done';const curIdx=isDone?4:Math.max(0,order.indexOf(t.stage));
+    const labels=['R16','QF','SF','FINAL'];
+    let html='';
+    labels.forEach((lbl,i)=>{
+      const cls=i<curIdx?'done':(i===curIdx?'cur':'');
+      html+=`<span class="road-step ${cls}">${i<curIdx?'✓ ':''}${lbl}</span><span class="road-arrow">→</span>`;
+    });
+    html+=`<img class="road-cup${isDone?' done':''}" src="assets/worldcup.png" alt="Trophy">`;
+    el('progRoad').innerHTML=html;
+    show(el('progRoad'),true);
+  }
+  function layoutBracket(){ if(el('bracketScreen').style.display==='none')return; drawBracketConnectors(); }
+  // draw orthogonal connector lines between each match and the match it feeds,
+  // measured from the laid-out DOM so it survives the mirrored/centered layout
+  function drawBracketConnectors(){
+    const grid=el('bracketGrid');if(!grid||el('bracketScreen').style.display==='none')return;
+    const NS='http://www.w3.org/2000/svg';
+    let svg=grid.querySelector('.bracket-lines');
+    if(!svg){svg=document.createElementNS(NS,'svg');svg.setAttribute('class','bracket-lines');grid.insertBefore(svg,grid.firstChild);}
+    const W=grid.scrollWidth,H=grid.scrollHeight;
+    svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    while(svg.firstChild)svg.removeChild(svg.firstChild);
+    const gr=grid.getBoundingClientRect();
+    const pos=e=>{const r=e.getBoundingClientRect();return{left:r.left-gr.left+grid.scrollLeft,right:r.right-gr.left+grid.scrollLeft,cy:r.top-gr.top+grid.scrollTop+r.height/2};};
+    const q=(r,i)=>grid.querySelector(`.matchup[data-round="${r}"][data-idx="${i}"]`);
+    const conns=[];
+    for(let k=0;k<8;k++)conns.push(['r16',k,'qf',k>>1]);
+    for(let k=0;k<4;k++)conns.push(['qf',k,'sf',k>>1]);
+    conns.push(['sf',0,'final',0],['sf',1,'final',0]);
+    conns.forEach(([cr,ci,pr,pi])=>{
+      const c=q(cr,ci),p=q(pr,pi);if(!c||!p)return;
+      const cp=pos(c),pp=pos(p);const isLeft=cp.left<pp.left;
+      const x1=isLeft?cp.right:cp.left, x2=isLeft?pp.left:pp.right, mid=(x1+x2)/2;
+      const path=document.createElementNS(NS,'path');
+      path.setAttribute('d',`M ${x1} ${cp.cy} H ${mid} V ${pp.cy} H ${x2}`);
+      path.setAttribute('class','bline');svg.appendChild(path);
+    });
+  }
+  window.addEventListener('resize',()=>{if(el('bracketScreen').style.display!=='none')layoutBracket();});
+  // inline "NEXT: A vs B — ROUND" banner above the WATCH/SIM buttons
+  function renderNextBanner(m){
+    const cell=tm=>`<span class="nb-team"><span class="flag" style="${flagStyle(tm.code,tm.col)}"></span>${tm.code}<span class="yr">'${tm.you?'26':String(tm.year).slice(2)}</span></span>`;
+    el('nextBanner').innerHTML=`<span class="nb-round">${ROUND_NAMES[tournament.stage]||'KNOCKOUTS'}</span><span class="nb-lead">NEXT UP:</span>${cell(m.a)}<span class="nb-vs">VS</span>${cell(m.b)}`;
+    show(el('nextBanner'),true);
   }
   function bSlot(tm,m){
     if(!tm) return bSlotTeam(null);
@@ -2056,6 +2171,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       opp: opponent.code+" '"+String(opponent.year).slice(2),
       oppCode: opponent.code, oppYear: opponent.year, oppCol: opponent.col,
       yourGoals: yourScore, oppGoals: oppScore,
+      saves: defRes.filter(k=>k.r==='SAVE').length,
       score: yourScore+'–'+oppScore, won:youWon
     });
   }
@@ -2128,12 +2244,12 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
   }
   function runStats(){
     const run=tournament?tournament.run:[];
-    let gf=0,ga=0,wins=0;
-    run.forEach(r=>{gf+=r.yourGoals||0;ga+=r.oppGoals||0;if(r.won)wins++;});
-    return {gf,ga,wins,run};
+    let gf=0,ga=0,wins=0,saves=0;
+    run.forEach(r=>{gf+=r.yourGoals||0;ga+=r.oppGoals||0;saves+=r.saves||0;if(r.won)wins++;});
+    return {gf,ga,wins,saves,run};
   }
   async function buildShareCard(){
-    const {gf,ga,wins,run}=runStats();const you=tournament.you;
+    const {gf,ga,wins,saves,run}=runStats();const you=tournament.you;
     // top scorer
     const sc=tournament.scorers;const scEntries=Object.entries(sc);scEntries.sort((a,b)=>b[1]-a[1]);
     const topScorerName=scEntries.length?scEntries[0][0]:'';const topScorerGoals=scEntries.length?scEntries[0][1]:0;
@@ -2181,7 +2297,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
       ctx.fillStyle=PAPER;ctx.textAlign='center';ctx.fillText(teamLabel,W/2,410);
     }
     // stat boxes
-    const stats=[['SCORED',gf,GREEN],['CONCEDED',ga,PINK],['WINS',wins,YELLOW]];
+    const stats=[['SCORED',gf,GREEN],['SAVED',saves,PINK],['WINS',wins,YELLOW]];
     const bw=(W-2*M-2*24)/3,by=470,bh=180;
     stats.forEach((s,i)=>{const bx=M+i*(bw+24);
       ctx.strokeStyle='#2d3b2a';ctx.lineWidth=3;ctx.strokeRect(bx,by,bw,bh);
@@ -2233,15 +2349,17 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     });
     // footer
     ctx.fillStyle=GREEN;ctx.font='600 30px "Helvetica Neue", Arial, sans-serif';ctx.textAlign='center';
-    ctx.fillText('roll & shoot · build your own team', W/2, H-70);
+    ctx.fillText('ROLL 5 · build your own team', W/2, H-70);
     return cv;
   }
   function shareText(){
-    const {gf,ga,wins}=runStats();const you=tournament.you;
+    const you=tournament.you;
     const win=endState&&endState.type==='champion';
-    return win
-      ? `I won the World Cup with ${you.code} '${String(you.year).slice(2)} in ROLL & SHOOT! ${wins} wins, ${gf} goals scored. Build yours.`
-      : `Knocked out in ROLL & SHOOT — ${wins} win${wins===1?'':'s'}, ${gf} for / ${ga} against. Build yours.`;
+    const link=location.origin+location.pathname;
+    if(win) return `I won the World Cup with ${you.code} '${String(you.year).slice(2)} in ROLL 5! Build your team: ${link}`;
+    const rmap={group:'the Group Stage',r16:'the Round of 16',qf:'the Quarter-Finals',sf:'the Semi-Finals',final:'the Final'};
+    const where=(endState&&rmap[endState.round])||'the tournament';
+    return `Eliminated in ${where} in ROLL 5. Build your team: ${link}`;
   }
   let _sharingImage=false;
   function renderShareBlob(){
