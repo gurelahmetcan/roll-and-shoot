@@ -2042,7 +2042,7 @@ function drawNet(){for(const n of nets){ctx.fillStyle=`rgba(255,196,46,${Math.ma
     if(!tm){ d.className='bslot tbd'; d.innerHTML='<span class="nm">— TBD —</span>'; return d; }
     d.className='bslot '+(cls||'')+(tm.you?' me':'');
     d.innerHTML=`<span class="flag" style="${flagStyle(tm.code,tm.col)}"></span>
-      <span class="nm">${tm.code}</span><span class="yr">'${String(tm.year).slice(2)}</span>`;
+      <span class="nm">${tm.code}</span><span class="yr">'${tm.you?'26':String(tm.year).slice(2)}</span>`;
     return d;
   }
 
